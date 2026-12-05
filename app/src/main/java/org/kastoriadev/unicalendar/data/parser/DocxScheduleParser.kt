@@ -306,8 +306,8 @@ class DocxScheduleParser(
     fun detectDayOfWeek(text: String): DayOfWeek? = GreekText.dayOfWeek(text)
 
     companion object {
-        /** Teaching weeks generated for a term (13 lecture weeks plus the Christmas / Easter breaks). */
-        const val TERM_WEEKS = 16
+        /** Teaching weeks generated when no chronodiagramma is available (13 lecture weeks + 2 break weeks). */
+        const val TERM_WEEKS = 15
 
         internal const val INSTRUCTOR_LABEL = "Διδάσκων:"
 

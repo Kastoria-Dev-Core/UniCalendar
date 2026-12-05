@@ -27,7 +27,24 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="tab_appearance">Appearance</string>
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_notifications">Notifications</string>
+    <string name="tab_data">Data</string>
+    <string name="tab_about_short">About</string>
     <string name="tab_about">About &amp; Attributions</string>
+    <string name="settings_cat_data_desc">Sync, preferences, and stored schedules</string>
+    <string name="settings_cat_about_desc">Version %1$s · Kastoria Dev Core</string>
+    <string name="settings_cat_notif_off">Off</string>
+    <string name="settings_sync_title">University schedule</string>
+    <string name="settings_sync_never">Not synced yet</string>
+    <string name="settings_sync_last">Last synced %1$s</string>
+    <string name="settings_sync_syncing">Syncing…</string>
+    <string name="settings_reset_prefs_title">Reset preferences</string>
+    <string name="settings_reset_prefs_desc">Restore default theme, layout, and notification settings without deleting your events.</string>
+    <string name="btn_reset_short">Reset</string>
+    <string name="dialog_reset_prefs_title">Reset Preferences?</string>
+    <string name="dialog_reset_prefs_desc">Theme, layout, and notification settings will return to their defaults. Your synced schedules and personal notes will stay untouched.</string>
+    <string name="msg_preferences_reset">Preferences reset to defaults</string>
 
     <string name="settings_section_theme">App Theme</string>
     <string name="theme_light">Light</string>
@@ -63,6 +80,7 @@
     <!-- Data Management & Reset -->
     <string name="settings_section_data">Schedule Data Management</string>
     <string name="btn_clear_all_schedules">Clear All Schedules</string>
+    <string name="btn_clear_short">Clear</string>
     <string name="desc_clear_all_schedules">Deletes all imported schedules, courses, and custom entries to revert the calendar to completely blank.</string>
     <string name="dialog_clear_all_title">Clear All Schedules?</string>
     <string name="dialog_clear_all_desc">Are you sure you want to delete all schedules and courses? This will revert the calendar to a completely blank state and cannot be undone.</string>
@@ -157,6 +175,10 @@
         <item quantity="one">%d course selected</item>
         <item quantity="other">%d courses selected</item>
     </plurals>
+    <plurals name="count_semesters">
+        <item quantity="one">%d semester</item>
+        <item quantity="other">%d semesters</item>
+    </plurals>
 
     <!-- Calendar & Event List UI -->
     <string name="tap_lesson_for_notes">Tap lesson for notes</string>
@@ -194,6 +216,50 @@
     <string name="dialog_note_desc">Add homework, exam topics, professor instructions, or study reminders.</string>
     <string name="field_lesson_notes">Lesson Notes</string>
     <string name="hint_lesson_notes">e.g. Chapter 4 exercises due next Monday…</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_default_name">Lecture reminders</string>
+    <string name="notif_channel_custom_name">Lecture reminders (Custom sound)</string>
+    <string name="notif_channel_vibrate_name">Lecture reminders (Vibrate only)</string>
+    <string name="notif_channel_desc">Alerts before your scheduled university lectures and labs</string>
+    <string name="notif_section_status">Lecture alerts</string>
+    <string name="notif_toggle_title">Lecture notifications</string>
+    <string name="notif_toggle_off_desc">Turn on to get notified before each lecture</string>
+    <string name="notif_permission_needed">Notification permission is off in Android settings</string>
+    <string name="notif_open_system_settings">Allow</string>
+    <string name="notif_section_timing">Reminder timing</string>
+    <string name="notif_timing_desc">Choose when the alert arrives before each lecture</string>
+    <string name="notif_lead_at_start">At start</string>
+    <string name="notif_lead_minutes_short">%1$d min</string>
+    <string name="notif_lead_custom">Custom</string>
+    <string name="notif_lead_custom_hint">Minutes (0–180)</string>
+    <string name="notif_lead_apply">Apply</string>
+    <string name="notif_lead_summary_at_start">At lecture start</string>
+    <string name="notif_lead_summary_before">%1$d min before</string>
+    <string name="notif_section_sound">Sound &amp; vibration</string>
+    <string name="notif_sound_default_title">Default sound</string>
+    <string name="notif_sound_default_desc">System default notification tone with vibration</string>
+    <string name="notif_sound_custom_title">Custom sound</string>
+    <string name="notif_sound_custom_none">Pick a system tone or add your own audio file</string>
+    <string name="notif_sound_pick_system">System sounds</string>
+    <string name="notif_sound_pick_file">Add audio file</string>
+    <string name="notif_sound_picker_title">Choose notification sound</string>
+    <string name="notif_custom_sound_fallback">Custom audio</string>
+    <string name="notif_sound_vibrate_title">Vibrate only</string>
+    <string name="notif_sound_vibrate_desc">No sound, vibration alert only</string>
+    <string name="notif_section_preview">Preview</string>
+    <string name="notif_test_row_title">Test notification</string>
+    <string name="notif_test_row_desc">Preview your sound or vibration right away</string>
+    <string name="notif_btn_test">Test</string>
+    <string name="notif_test_title">Sample Lecture</string>
+    <string name="notif_test_location">Main Amphitheatre</string>
+    <string name="notif_body_starting_now">Starting now</string>
+    <plurals name="notif_body_starts_in">
+        <item quantity="one">Starts in %1$d minute</item>
+        <item quantity="other">Starts in %1$d minutes</item>
+    </plurals>
+    <string name="notif_sound_import_failed">Could not load that audio file (max 5 MB).</string>
+    <string name="notif_test_sent">Test notification sent</string>
 
     <!-- Event Types -->
     <string name="event_type_lecture">Lecture</string>

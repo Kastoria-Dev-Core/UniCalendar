@@ -15,13 +15,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.kastoriadev.unicalendar.data.notifications.NotificationScheduler
 import org.kastoriadev.unicalendar.data.sync.ScheduleSyncManager
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
 import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
 import org.kastoriadev.unicalendar.domain.model.EventFeed
+import org.kastoriadev.unicalendar.domain.model.NotificationSettings
+import org.kastoriadev.unicalendar.domain.model.NotificationSoundMode
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
 import org.kastoriadev.unicalendar.domain.repository.EventRepository
+import org.kastoriadev.unicalendar.ui.calendar.CalendarViewMode
 import org.kastoriadev.unicalendar.ui.calendar.CalendarViewModel
 import org.kastoriadev.unicalendar.ui.calendar.ErrorReport
 import org.kastoriadev.unicalendar.ui.calendar.MessageAction
@@ -174,8 +178,9 @@ class CalendarViewModelTest {
         val syncManager = ScheduleSyncManager(repo)
         val viewModel = CalendarViewModel(repo, syncManager)
 
-        // Default layout is SPLIT, theme is LIGHT
-        assertEquals(DisplayLayoutMode.SPLIT, viewModel.uiState.value.displayLayoutMode)
+        // Default layout is FULLSCREEN weekly view, theme is LIGHT
+        assertEquals(CalendarViewMode.WEEK, viewModel.uiState.value.viewMode)
+        assertEquals(DisplayLayoutMode.FULLSCREEN, viewModel.uiState.value.displayLayoutMode)
         assertEquals(ThemeMode.LIGHT, viewModel.uiState.value.themeMode)
         assertFalse(viewModel.uiState.value.showSettingsScreen)
 
@@ -187,10 +192,6 @@ class CalendarViewModelTest {
         viewModel.setThemeMode(ThemeMode.DARK)
         assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
 
-        // Change layout to FULLSCREEN
-        viewModel.setDisplayLayoutMode(DisplayLayoutMode.FULLSCREEN)
-        assertEquals(DisplayLayoutMode.FULLSCREEN, viewModel.uiState.value.displayLayoutMode)
-
         // In FULLSCREEN mode, selecting a date opens the Day Details sheet
         viewModel.onDateSelected(LocalDate.of(2026, 11, 4))
         assertTrue(viewModel.uiState.value.showDayDetailsSheet)
@@ -199,11 +200,16 @@ class CalendarViewModelTest {
         viewModel.dismissDayDetailsSheet()
         assertFalse(viewModel.uiState.value.showDayDetailsSheet)
 
-        // Switch back to SPLIT mode
+        // Switch to SPLIT mode
         viewModel.setDisplayLayoutMode(DisplayLayoutMode.SPLIT)
+        assertEquals(DisplayLayoutMode.SPLIT, viewModel.uiState.value.displayLayoutMode)
         viewModel.onDateSelected(LocalDate.of(2026, 11, 5))
         // In SPLIT mode, showDayDetailsSheet stays false because details are shown below
         assertFalse(viewModel.uiState.value.showDayDetailsSheet)
+
+        // Switch back to FULLSCREEN mode
+        viewModel.setDisplayLayoutMode(DisplayLayoutMode.FULLSCREEN)
+        assertEquals(DisplayLayoutMode.FULLSCREEN, viewModel.uiState.value.displayLayoutMode)
 
         // Close settings
         viewModel.dismissSettings()
@@ -445,5 +451,69 @@ class CalendarViewModelTest {
         assertTrue(viewModel.uiState.value.customProgramEnabled)
         assertTrue(viewModel.uiState.value.selectedDateEvents.any { it.title == "Ηλεκτρονική" })
         assertFalse(viewModel.uiState.value.selectedDateEvents.any { it.title == "Μεταγλωττιστές" })
+    }
+
+    @Test
+    fun notificationSettings_rescheduleVisibleLecturesAndClearCancelsAll() = runTest {
+        val repo = FakeEventRepository()
+        val date = LocalDate.of(2026, 11, 3)
+        repo.eventsFlow.value = listOf(
+            CalendarEvent(
+                id = 1,
+                title = "Φυσική",
+                semester = "1",
+                startTime = date.atTime(11, 0),
+                endTime = date.atTime(13, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            ),
+            CalendarEvent(
+                id = 2,
+                title = "Μεταγλωττιστές",
+                semester = "3",
+                startTime = date.atTime(13, 0),
+                endTime = date.atTime(15, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            )
+        )
+
+        var lastSyncedEvents: List<CalendarEvent> = emptyList()
+        var lastSettings: NotificationSettings? = null
+        var cancelCalls = 0
+        val fakeScheduler = object : NotificationScheduler {
+            override fun syncReminders(visibleEvents: List<CalendarEvent>, settings: NotificationSettings) {
+                lastSyncedEvents = visibleEvents
+                lastSettings = settings
+            }
+            override fun cancelAll() {
+                cancelCalls++
+            }
+            override fun sendTestNotification(settings: NotificationSettings): Boolean = true
+        }
+
+        val viewModel = CalendarViewModel(
+            repository = repo,
+            syncManager = ScheduleSyncManager(repo),
+            notificationScheduler = fakeScheduler
+        )
+        viewModel.setSemesterFilter("1")
+        viewModel.setNotificationsEnabled(true)
+        viewModel.setNotificationLeadMinutes(25)
+        viewModel.setCustomNotificationSound("content://media/internal/audio/media/42", "Bell")
+        advanceUntilIdle()
+
+        assertEquals(listOf("Φυσική"), lastSyncedEvents.map { it.title })
+        assertEquals(true, lastSettings?.enabled)
+        assertEquals(25, lastSettings?.leadMinutes)
+        assertEquals(NotificationSoundMode.CUSTOM, lastSettings?.soundMode)
+        assertEquals("Bell", lastSettings?.customSoundName)
+
+        viewModel.setNotificationSoundMode(NotificationSoundMode.VIBRATE_ONLY)
+        assertEquals(NotificationSoundMode.VIBRATE_ONLY, lastSettings?.soundMode)
+
+        viewModel.clearAllSchedules()
+        advanceUntilIdle()
+        assertEquals(1, cancelCalls)
     }
 }

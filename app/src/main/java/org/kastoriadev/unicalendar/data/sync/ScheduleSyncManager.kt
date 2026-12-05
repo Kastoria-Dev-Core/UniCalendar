@@ -61,7 +61,12 @@ class ScheduleSyncManager(
         // Fetch the optional semester schedule (chronodiagramma) first so its exact lecture dates
         // and holiday breaks (for winter OR spring) align the weekly timetable accurately.
         val (termWindow, academicOutcome) = if (remote?.academic != null) {
-            null to storeRemote(EventFeed.ACADEMIC, remote.academic, semester = null)
+            val remoteWindow = if (remote.timetable == null) {
+                fetchTermWindowOnly(pageCache)
+            } else {
+                null
+            }
+            remoteWindow to storeRemote(EventFeed.ACADEMIC, remote.academic, semester = null)
         } else {
             syncSemesterScheduleOptional(pageCache)
         }
@@ -111,12 +116,24 @@ class ScheduleSyncManager(
         null to null
     }
 
+    private suspend fun fetchTermWindowOnly(
+        pageCache: MutableMap<String, String>
+    ): AcademicCalendar.TermWindow? = try {
+        val document = locator.locate(Schedule.SEMESTER_SCHEDULE, pageCache)
+        val bytes = locator.download(document.url)
+        documentParser.parseSemesterSchedule(bytes, document.url)?.termWindow
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        null
+    }
+
     private suspend fun storeRemote(
         feed: EventFeed,
         payload: ScheduleApiClient.FeedPayload,
         semester: String?
     ): FeedOutcome = try {
-        store(ScheduleDocumentParser.Result.Parsed(feed, payload.events), semester, payload.label)
+        store(ScheduleDocumentParser.Result.Parsed(feed, payload.events), semester, payload.label, termWindow = null)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
@@ -175,7 +192,7 @@ class ScheduleSyncManager(
             val document = locator.locate(schedule, pageCache)
             val bytes = locator.download(document.url)
             val parsed = documentParser.parseWithTermWindow(bytes, document.url, expected = feed, termWindow = termWindow)
-            store(parsed, semester, document.label)
+            store(parsed, semester, document.label, termWindow = if (feed == EventFeed.TIMETABLE) termWindow else null)
         } catch (e: SyncException) {
             FeedOutcome.Failed(e.error)
         } catch (e: CancellationException) {
@@ -196,15 +213,39 @@ class ScheduleSyncManager(
     private suspend fun store(
         result: ScheduleDocumentParser.Result,
         semester: String?,
-        label: String?
+        label: String?,
+        termWindow: AcademicCalendar.TermWindow? = null
     ): FeedOutcome {
         val parsed = result as? ScheduleDocumentParser.Result.Parsed
             ?: return FeedOutcome.Failed(SyncError.UnsupportedFormat)
         if (parsed.events.isEmpty()) return FeedOutcome.Failed(SyncError.NothingRecognized)
 
-        // The document is authoritative for the dates it covers; older terms stay untouched.
-        val from = parsed.events.minOf { it.startTime }.toLocalDate().atStartOfDay()
-        val to = parsed.events.maxOf { it.startTime }.toLocalDate().atTime(LocalTime.MAX)
+        val minDate = parsed.events.minOf { it.startTime }.toLocalDate()
+        val maxDate = parsed.events.maxOf { it.startTime }.toLocalDate()
+
+        // Pad the replacement window slightly for weekly timetables so re-syncing after a narrower
+        // chronodiagramma (or updated term dates) clears stale lectures that previously spilled
+        // into exam weeks, while never touching adjacent terms.
+        val (fromDate, toDate) = when (parsed.feed) {
+            EventFeed.TIMETABLE -> {
+                val baseStart = termWindow?.startDate
+                    ?.takeIf { !it.isAfter(minDate) && !it.isBefore(minDate.minusDays(30)) }
+                    ?: minDate
+                val baseEnd = termWindow?.endDate
+                    ?.takeIf { !it.isBefore(maxDate) && !it.isAfter(maxDate.plusDays(30)) }
+                    ?: maxDate
+                val paddedStart = baseStart.minusDays(TIMETABLE_CLEANUP_LEAD_DAYS)
+                val paddedEnd = baseEnd.plusDays(TIMETABLE_CLEANUP_TRAIL_DAYS)
+                val examEnd = termWindow?.examPeriod?.second
+                    ?.takeIf { !it.isBefore(baseEnd) && !it.isAfter(baseEnd.plusDays(45)) }
+                val effectiveEnd = if (examEnd != null && examEnd.isAfter(paddedEnd)) examEnd else paddedEnd
+                paddedStart to effectiveEnd
+            }
+            EventFeed.ACADEMIC -> minDate.minusDays(14) to maxDate.plusDays(14)
+            else -> minDate to maxDate
+        }
+        val from = fromDate.atStartOfDay()
+        val to = toDate.atTime(LocalTime.MAX)
         val selected = if (semester == null) {
             parsed.events
         } else {
@@ -226,6 +267,8 @@ class ScheduleSyncManager(
     companion object {
         private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024
         private const val HTTP_CACHE_BYTES = 10L * 1024 * 1024
+        private const val TIMETABLE_CLEANUP_LEAD_DAYS = 21L
+        private const val TIMETABLE_CLEANUP_TRAIL_DAYS = 21L
         private val USER_AGENT = "UniCalendar-Android/${BuildConfig.VERSION_NAME}"
 
         fun defaultHttpClient(cacheDir: File? = null): OkHttpClient = OkHttpClient.Builder()

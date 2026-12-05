@@ -27,7 +27,24 @@
     <!-- Settings Screen -->
     <string name="settings_title">Ρυθμίσεις</string>
     <string name="tab_appearance">Εμφάνιση</string>
+    <string name="tab_schedule">Πρόγραμμα</string>
+    <string name="tab_notifications">Ειδοποιήσεις</string>
+    <string name="tab_data">Δεδομένα</string>
+    <string name="tab_about_short">Σχετικά</string>
     <string name="tab_about">Σχετικά &amp; Συντελεστές</string>
+    <string name="settings_cat_data_desc">Συγχρονισμός, προτιμήσεις και αποθηκευμένα προγράμματα</string>
+    <string name="settings_cat_about_desc">Έκδοση %1$s · Kastoria Dev Core</string>
+    <string name="settings_cat_notif_off">Ανενεργές</string>
+    <string name="settings_sync_title">Πρόγραμμα Τμήματος</string>
+    <string name="settings_sync_never">Δεν έχει συγχρονιστεί ακόμη</string>
+    <string name="settings_sync_last">Τελευταίος συγχρονισμός %1$s</string>
+    <string name="settings_sync_syncing">Συγχρονισμός…</string>
+    <string name="settings_reset_prefs_title">Επαναφορά προτιμήσεων</string>
+    <string name="settings_reset_prefs_desc">Επαναφορά προεπιλεγμένου θέματος, προβολής και ειδοποιήσεων χωρίς διαγραφή συμβάντων.</string>
+    <string name="btn_reset_short">Επαναφορά</string>
+    <string name="dialog_reset_prefs_title">Επαναφορά Προτιμήσεων;</string>
+    <string name="dialog_reset_prefs_desc">Το θέμα, η προβολή και οι ρυθμίσεις ειδοποιήσεων θα επανέλθουν στις προεπιλογές. Τα προγράμματα και οι σημειώσεις σας θα παραμείνουν ανέπαφα.</string>
+    <string name="msg_preferences_reset">Οι προτιμήσεις επαναφέρθηκαν στις προεπιλογές</string>
 
     <string name="settings_section_theme">Θέμα Εφαρμογής</string>
     <string name="theme_light">Φωτεινό</string>
@@ -63,6 +80,7 @@
     <!-- Data Management & Reset -->
     <string name="settings_section_data">Διαχείριση Προγραμμάτων</string>
     <string name="btn_clear_all_schedules">Διαγραφή Όλων των Προγραμμάτων</string>
+    <string name="btn_clear_short">Διαγραφή</string>
     <string name="desc_clear_all_schedules">Διαγράφει όλα τα εισαγόμενα προγράμματα, μαθήματα και σημειώσεις επαναφέροντας το ημερολόγιο σε κενή κατάσταση.</string>
     <string name="dialog_clear_all_title">Διαγραφή Όλων των Προγραμμάτων;</string>
     <string name="dialog_clear_all_desc">Είστε βέβαιοι ότι θέλετε να διαγράψετε όλα τα προγράμματα και μαθήματα; Αυτή η ενέργεια επαναφέρει το ημερολόγιο σε εντελώς κενή κατάσταση και δεν μπορεί να αναιρεθεί.</string>
@@ -157,6 +175,10 @@
         <item quantity="one">%d επιλεγμένο μάθημα</item>
         <item quantity="other">%d επιλεγμένα μαθήματα</item>
     </plurals>
+    <plurals name="count_semesters">
+        <item quantity="one">%d εξάμηνο</item>
+        <item quantity="other">%d εξάμηνα</item>
+    </plurals>
 
     <!-- Calendar & Event List UI -->
     <string name="tap_lesson_for_notes">Πατήστε για σημειώσεις</string>
@@ -194,6 +216,50 @@
     <string name="dialog_note_desc">Προσθέστε εργασίες, ύλη εξετάσεων, οδηγίες καθηγητή ή υπενθυμίσεις.</string>
     <string name="field_lesson_notes">Σημειώσεις Μαθήματος</string>
     <string name="hint_lesson_notes">π.χ. Ασκήσεις Κεφαλαίου 4 για την επόμενη Δευτέρα…</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_default_name">Υπενθυμίσεις μαθημάτων</string>
+    <string name="notif_channel_custom_name">Υπενθυμίσεις μαθημάτων (Προσαρμοσμένος ήχος)</string>
+    <string name="notif_channel_vibrate_name">Υπενθυμίσεις μαθημάτων (Μόνο δόνηση)</string>
+    <string name="notif_channel_desc">Ειδοποιήσεις πριν από τις διαλέξεις και τα εργαστήριά σας</string>
+    <string name="notif_section_status">Ειδοποιήσεις μαθημάτων</string>
+    <string name="notif_toggle_title">Ειδοποιήσεις διαλέξεων</string>
+    <string name="notif_toggle_off_desc">Ενεργοποιήστε για υπενθύμιση πριν από κάθε μάθημα</string>
+    <string name="notif_permission_needed">Η άδεια ειδοποιήσεων είναι απενεργοποιημένη στις ρυθμίσεις Android</string>
+    <string name="notif_open_system_settings">Άδεια</string>
+    <string name="notif_section_timing">Χρόνος υπενθύμισης</string>
+    <string name="notif_timing_desc">Επιλέξτε πότε να έρχεται η ειδοποίηση πριν το μάθημα</string>
+    <string name="notif_lead_at_start">Στην έναρξη</string>
+    <string name="notif_lead_minutes_short">%1$d λεπτά</string>
+    <string name="notif_lead_custom">Άλλο</string>
+    <string name="notif_lead_custom_hint">Λεπτά (0–180)</string>
+    <string name="notif_lead_apply">Εφαρμογή</string>
+    <string name="notif_lead_summary_at_start">Στην έναρξη του μαθήματος</string>
+    <string name="notif_lead_summary_before">%1$d λεπτά πριν</string>
+    <string name="notif_section_sound">Ήχος &amp; δόνηση</string>
+    <string name="notif_sound_default_title">Προεπιλεγμένος ήχος</string>
+    <string name="notif_sound_default_desc">Προεπιλεγμένος ήχος ειδοποίησης συστήματος με δόνηση</string>
+    <string name="notif_sound_custom_title">Επιλεγμένος ήχος</string>
+    <string name="notif_sound_custom_none">Επιλέξτε ήχο συστήματος ή προσθέστε δικό σας αρχείο</string>
+    <string name="notif_sound_pick_system">Ήχοι συστήματος</string>
+    <string name="notif_sound_pick_file">Προσθήκη ήχου</string>
+    <string name="notif_sound_picker_title">Επιλογή ήχου ειδοποίησης</string>
+    <string name="notif_custom_sound_fallback">Προσαρμοσμένος ήχος</string>
+    <string name="notif_sound_vibrate_title">Μόνο δόνηση</string>
+    <string name="notif_sound_vibrate_desc">Χωρίς ήχο, μόνο δόνηση</string>
+    <string name="notif_section_preview">Δοκιμή</string>
+    <string name="notif_test_row_title">Δοκιμαστική ειδοποίηση</string>
+    <string name="notif_test_row_desc">Δοκιμάστε αμέσως τον ήχο ή τη δόνηση</string>
+    <string name="notif_btn_test">Δοκιμή</string>
+    <string name="notif_test_title">Δοκιμαστική Διάλεξη</string>
+    <string name="notif_test_location">Μεγάλο Αμφιθέατρο</string>
+    <string name="notif_body_starting_now">Ξεκινάει τώρα</string>
+    <plurals name="notif_body_starts_in">
+        <item quantity="one">Ξεκινάει σε %1$d λεπτό</item>
+        <item quantity="other">Ξεκινάει σε %1$d λεπτά</item>
+    </plurals>
+    <string name="notif_sound_import_failed">Δεν ήταν δυνατή η φόρτωση του αρχείου ήχου (έως 5 MB).</string>
+    <string name="notif_test_sent">Στάλθηκε δοκιμαστική ειδοποίηση</string>
 
     <!-- Event Types -->
     <string name="event_type_lecture">Διάλεξη</string>

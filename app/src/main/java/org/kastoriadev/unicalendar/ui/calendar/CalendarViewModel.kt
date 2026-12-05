@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.kastoriadev.unicalendar.R
+import org.kastoriadev.unicalendar.data.notifications.NoOpNotificationScheduler
+import org.kastoriadev.unicalendar.data.notifications.NotificationScheduler
 import org.kastoriadev.unicalendar.data.preferences.UserPreferences
 import org.kastoriadev.unicalendar.data.sync.ScheduleSyncManager
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
@@ -18,9 +20,12 @@ import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
 import org.kastoriadev.unicalendar.domain.model.EventFeed
 import org.kastoriadev.unicalendar.domain.model.EventType
+import org.kastoriadev.unicalendar.domain.model.NotificationSettings
+import org.kastoriadev.unicalendar.domain.model.NotificationSoundMode
 import org.kastoriadev.unicalendar.domain.model.SyncError
 import org.kastoriadev.unicalendar.domain.model.SyncResult
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
+import org.kastoriadev.unicalendar.domain.model.VisibleEventFilter
 import org.kastoriadev.unicalendar.domain.repository.EventRepository
 import org.kastoriadev.unicalendar.util.UiText
 import org.kastoriadev.unicalendar.util.toErrorDetails
@@ -38,7 +43,8 @@ class CalendarViewModel(
     private val syncManager: ScheduleSyncManager,
     private val userPreferences: UserPreferences? = null,
     /** Report of a crash in the previous run, shown once on start. */
-    private val lastCrash: String? = null
+    private val lastCrash: String? = null,
+    private val notificationScheduler: NotificationScheduler = NoOpNotificationScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(initialState())
@@ -60,14 +66,15 @@ class CalendarViewModel(
         return CalendarUiState(
             viewMode = prefs?.calendarViewModeName
                 ?.let { name -> CalendarViewMode.entries.firstOrNull { it.name == name } }
-                ?: CalendarViewMode.MONTH,
+                ?: CalendarViewMode.WEEK,
             themeMode = prefs?.themeMode ?: ThemeMode.LIGHT,
-            displayLayoutMode = prefs?.displayLayoutMode ?: DisplayLayoutMode.SPLIT,
+            displayLayoutMode = prefs?.displayLayoutMode ?: DisplayLayoutMode.FULLSCREEN,
             appLanguage = prefs?.appLanguage ?: AppLanguage.GREEK,
             selectedSemester = prefs?.selectedSemester,
             includePde = prefs?.includePde ?: false,
             customProgramEnabled = prefs?.let { it.customProgramEnabled && it.customProgramCourses.isNotEmpty() } ?: false,
             customProgramCourses = prefs?.customProgramCourses.orEmpty(),
+            notificationSettings = prefs?.notificationSettings ?: NotificationSettings(),
             showSemesterPrompt = false,
             canDismissSemesterPrompt = true,
             lastSyncedAt = lastSync,
@@ -81,7 +88,11 @@ class CalendarViewModel(
             repository.getAllEvents()
                 .catch { emit(emptyList()) }
                 .collect { events ->
-                    _uiState.update { it.withEvents(events = events) }
+                    var updated: CalendarUiState? = null
+                    _uiState.update { current ->
+                        current.withEvents(events = events).also { updated = it }
+                    }
+                    updated?.let(::rescheduleNotifications)
                 }
         }
     }
@@ -120,25 +131,23 @@ class CalendarViewModel(
         includePde: Boolean,
         customEnabled: Boolean,
         customCourses: Set<String>
-    ): List<CalendarEvent> {
-        if (customEnabled && customCourses.isNotEmpty()) {
-            return events.filter { event ->
-                // Keep personal manual events and department academic milestones always visible.
-                event.feed == EventFeed.ACADEMIC ||
-                    (!event.isSynced && event.semesters.isEmpty()) ||
-                    event.courseKey in customCourses
-            }
-        }
-        if (semester.isNullOrBlank() || semester.equals("ALL", ignoreCase = true)) {
-            return events
-        }
-        return events.filter { event ->
-            val semesters = event.semesters
-            // Events without a semester (e.g. personal ones & academic milestones) are shown in every calendar.
-            semesters.isEmpty() ||
-                semesters.any { it.equals(semester, ignoreCase = true) } ||
-                (includePde && CalendarEvent.SEMESTER_PDE in semesters)
-        }
+    ): List<CalendarEvent> = VisibleEventFilter.filter(
+        events = events,
+        semester = semester,
+        includePde = includePde,
+        customEnabled = customEnabled,
+        customCourses = customCourses
+    )
+
+    private fun rescheduleNotifications(state: CalendarUiState) {
+        val visible = filterEvents(
+            events = state.allEvents,
+            semester = state.selectedSemester,
+            includePde = state.includePde,
+            customEnabled = state.customProgramEnabled,
+            customCourses = state.customProgramCourses
+        )
+        notificationScheduler.syncReminders(visible, state.notificationSettings)
     }
 
     private fun buildCourseCatalog(events: List<CalendarEvent>): List<CourseOption> {
@@ -208,9 +217,31 @@ class CalendarViewModel(
         _uiState.update { it.copy(showSettingsScreen = false) }
     }
 
+    fun resetPreferences() {
+        val defaultNotifications = NotificationSettings()
+        userPreferences?.let { prefs ->
+            prefs.themeMode = ThemeMode.LIGHT
+            prefs.displayLayoutMode = DisplayLayoutMode.FULLSCREEN
+            prefs.calendarViewModeName = CalendarViewMode.WEEK.name
+            prefs.includePde = false
+            prefs.notificationSettings = defaultNotifications
+        }
+        notificationScheduler.cancelAll()
+        _uiState.update { current ->
+            current.withEvents(pde = false).copy(
+                themeMode = ThemeMode.LIGHT,
+                displayLayoutMode = DisplayLayoutMode.FULLSCREEN,
+                viewMode = CalendarViewMode.WEEK,
+                notificationSettings = defaultNotifications,
+                userMessage = UserMessage(UiText.StringResource(R.string.msg_preferences_reset))
+            )
+        }
+    }
+
     fun clearAllSchedules() {
         viewModelScope.launch {
             repository.clearAllEvents()
+            notificationScheduler.cancelAll()
             recentlyDeleted = null
             userPreferences?.let { prefs ->
                 prefs.selectedSemester = null
@@ -246,13 +277,17 @@ class CalendarViewModel(
             prefs.selectedSemester = target
             prefs.customProgramEnabled = false
         }
-        _uiState.update { it.withEvents(semester = target, customEnabled = false) }
+        var updated: CalendarUiState? = null
+        _uiState.update { it.withEvents(semester = target, customEnabled = false).also { state -> updated = state } }
+        updated?.let(::rescheduleNotifications)
     }
 
     fun setCustomProgramEnabled(enabled: Boolean) {
         val active = enabled && _uiState.value.customProgramCourses.isNotEmpty()
         userPreferences?.customProgramEnabled = active
-        _uiState.update { it.withEvents(customEnabled = active) }
+        var updated: CalendarUiState? = null
+        _uiState.update { it.withEvents(customEnabled = active).also { state -> updated = state } }
+        updated?.let(::rescheduleNotifications)
     }
 
     fun saveCustomProgram(courseKeys: Set<String>) {
@@ -262,12 +297,16 @@ class CalendarViewModel(
             prefs.customProgramCourses = cleaned
             prefs.customProgramEnabled = active
         }
-        _uiState.update { it.withEvents(customEnabled = active, customCourses = cleaned) }
+        var updated: CalendarUiState? = null
+        _uiState.update { it.withEvents(customEnabled = active, customCourses = cleaned).also { state -> updated = state } }
+        updated?.let(::rescheduleNotifications)
     }
 
     fun setIncludePde(include: Boolean) {
         userPreferences?.includePde = include
-        _uiState.update { it.withEvents(pde = include) }
+        var updated: CalendarUiState? = null
+        _uiState.update { it.withEvents(pde = include).also { state -> updated = state } }
+        updated?.let(::rescheduleNotifications)
     }
 
     fun onSemesterConfirmed(semester: String, includePde: Boolean) {
@@ -278,12 +317,50 @@ class CalendarViewModel(
             prefs.customProgramEnabled = false
             prefs.hasCompletedOnboarding = true
         }
+        var updated: CalendarUiState? = null
         _uiState.update { current ->
             current.withEvents(semester = target, pde = includePde, customEnabled = false).copy(
                 showSemesterPrompt = false,
                 canDismissSemesterPrompt = true
+            ).also { state -> updated = state }
+        }
+        updated?.let(::rescheduleNotifications)
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        updateNotificationSettings { it.copy(enabled = enabled) }
+    }
+
+    fun setNotificationLeadMinutes(minutes: Int) {
+        val clamped = minutes.coerceIn(NotificationSettings.MIN_LEAD_MINUTES, NotificationSettings.MAX_LEAD_MINUTES)
+        updateNotificationSettings { it.copy(leadMinutes = clamped) }
+    }
+
+    fun setNotificationSoundMode(mode: NotificationSoundMode) {
+        updateNotificationSettings { it.copy(soundMode = mode) }
+    }
+
+    fun setCustomNotificationSound(uri: String, name: String) {
+        updateNotificationSettings {
+            it.copy(
+                soundMode = NotificationSoundMode.CUSTOM,
+                customSoundUri = uri,
+                customSoundName = name
             )
         }
+    }
+
+    fun sendTestNotification(): Boolean =
+        notificationScheduler.sendTestNotification(_uiState.value.notificationSettings)
+
+    private fun updateNotificationSettings(transform: (NotificationSettings) -> NotificationSettings) {
+        var updated: CalendarUiState? = null
+        _uiState.update { current ->
+            val next = transform(current.notificationSettings)
+            userPreferences?.notificationSettings = next
+            current.copy(notificationSettings = next).also { updated = it }
+        }
+        updated?.let(::rescheduleNotifications)
     }
 
     fun openSemesterPrompt() {
@@ -549,7 +626,8 @@ class CalendarViewModel(
         private val repository: EventRepository,
         private val syncManager: ScheduleSyncManager,
         private val userPreferences: UserPreferences? = null,
-        private val lastCrash: String? = null
+        private val lastCrash: String? = null,
+        private val notificationScheduler: NotificationScheduler = NoOpNotificationScheduler
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -558,7 +636,8 @@ class CalendarViewModel(
                     repository = repository,
                     syncManager = syncManager,
                     userPreferences = userPreferences,
-                    lastCrash = lastCrash
+                    lastCrash = lastCrash,
+                    notificationScheduler = notificationScheduler
                 ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
