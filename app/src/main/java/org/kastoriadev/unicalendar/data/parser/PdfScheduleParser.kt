@@ -312,7 +312,7 @@ class PdfScheduleParser(
         val (title, instructor, location) = docxHelper.parseCellContent(lines)
         if (title.isBlank()) return emptyList()
         val description = if (instructor.isNotBlank()) "${DocxScheduleParser.INSTRUCTOR_LABEL} $instructor" else ""
-        val type = DocxScheduleParser.inferLessonType(title)
+        val type = DocxScheduleParser.inferLessonType(title, location)
         return AcademicCalendar.weeklyDates(day, termStart, weeksPerTerm, termWindow).map { date ->
             CalendarEvent(
                 title = title,
