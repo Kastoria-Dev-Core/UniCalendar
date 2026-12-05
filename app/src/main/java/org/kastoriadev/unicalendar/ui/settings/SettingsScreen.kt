@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -40,7 +42,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -70,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -136,7 +142,7 @@ fun SettingsScreen(
     var showClearConfirmationDialog by rememberSaveable { mutableStateOf(false) }
     var showSemesterDialog by rememberSaveable { mutableStateOf(false) }
     var showCustomProgramPicker by rememberSaveable { mutableStateOf(false) }
-    var selectedTab by rememberSaveable { mutableStateOf(SettingsTab.GENERAL) }
+    var selectedTab by rememberSaveable { mutableStateOf(SettingsTab.APPEARANCE) }
     val colors = MaterialTheme.colorScheme
 
     if (showCustomProgramPicker) {
@@ -206,7 +212,7 @@ fun SettingsScreen(
                     onTabSelected = { selectedTab = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .padding(vertical = 8.dp)
                 )
 
                 AnimatedContent(
@@ -224,482 +230,489 @@ fun SettingsScreen(
                             .padding(horizontal = 20.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(28.dp)
                     ) {
-                        if (activeTab == SettingsTab.NOTIFICATIONS) {
-                            NotificationsSettingsContent(
-                                settings = notificationSettings,
-                                onEnabledChange = onNotificationsEnabledChange,
-                                onLeadMinutesChange = onNotificationLeadMinutesChange,
-                                onSoundModeChange = onNotificationSoundModeChange,
-                                onCustomSoundSelected = onCustomNotificationSoundSelected,
-                                onImportCustomAudioFile = onImportCustomAudioFile,
-                                onSendTestNotification = onSendTestNotification
-                            )
-                            Spacer(modifier = Modifier.height(20.dp))
-                        } else {
-                // Section 1: Appearance — separate bubble card for Theme and for Layout
-                SettingsGroup(title = stringResource(R.string.tab_appearance)) {
-                    SettingsBubble {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_section_theme),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.onSurface
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .selectableGroup(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                ThemePreviewTile(
-                                    label = stringResource(R.string.theme_light),
-                                    selected = themeMode == ThemeMode.LIGHT,
-                                    mode = ThemeMode.LIGHT,
-                                    onClick = { onThemeModeChange(ThemeMode.LIGHT) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ThemePreviewTile(
-                                    label = stringResource(R.string.theme_dark),
-                                    selected = themeMode == ThemeMode.DARK,
-                                    mode = ThemeMode.DARK,
-                                    onClick = { onThemeModeChange(ThemeMode.DARK) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ThemePreviewTile(
-                                    label = stringResource(R.string.theme_system),
-                                    selected = themeMode == ThemeMode.SYSTEM,
-                                    mode = ThemeMode.SYSTEM,
-                                    onClick = { onThemeModeChange(ThemeMode.SYSTEM) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    SettingsBubble {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_section_layout),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.onSurface
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .selectableGroup(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                LayoutPreviewTile(
-                                    title = stringResource(R.string.layout_split),
-                                    description = stringResource(R.string.layout_split_desc),
-                                    selected = displayLayoutMode == DisplayLayoutMode.SPLIT,
-                                    isFullScreen = false,
-                                    onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.SPLIT) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                LayoutPreviewTile(
-                                    title = stringResource(R.string.layout_fullscreen),
-                                    description = stringResource(R.string.layout_fullscreen_desc),
-                                    selected = displayLayoutMode == DisplayLayoutMode.FULLSCREEN,
-                                    isFullScreen = true,
-                                    onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.FULLSCREEN) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Section 2: Semester & Custom Program — each in its own airy bubble
-                SettingsGroup(title = stringResource(R.string.settings_section_semester)) {
-                    SettingsBubble {
-                        Column(modifier = Modifier.padding(20.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(colors.primaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.School,
-                                        contentDescription = null,
-                                        tint = colors.onPrimaryContainer,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.settings_current_semester),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = if (customProgramEnabled && customProgramCourses.isNotEmpty()) {
-                                            stringResource(R.string.settings_custom_program_active)
-                                        } else {
-                                            semesterLabel(selectedSemester)
-                                        },
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.onSurface
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                FilledTonalButton(
-                                    onClick = { showSemesterDialog = true },
-                                    shape = CircleShape,
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                                ) {
-                                    Text(text = stringResource(R.string.btn_change))
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(16.dp))
-                            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            val pdeImplied = selectedSemester == CalendarEvent.SEMESTER_PDE
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .toggleable(
-                                        value = includePde || pdeImplied,
-                                        enabled = !pdeImplied,
-                                        role = Role.Switch,
-                                        onValueChange = onIncludePdeChange
-                                    )
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.settings_include_pde),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colors.onSurface.copy(alpha = if (pdeImplied) 0.5f else 1f)
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = stringResource(R.string.dialog_select_semester_pde_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Switch(
-                                    checked = includePde || pdeImplied,
-                                    enabled = !pdeImplied,
-                                    onCheckedChange = null
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Dedicated airy bubble for Custom Multi-Semester Program
-                    SettingsBubble {
-                        Column(modifier = Modifier.padding(20.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(colors.tertiaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Tune,
-                                        contentDescription = null,
-                                        tint = colors.onTertiaryContainer,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.settings_custom_program_title),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = if (customProgramCourses.isNotEmpty()) {
-                                            pluralStringResource(
-                                                R.plurals.count_selected_courses,
-                                                customProgramCourses.size,
-                                                customProgramCourses.size
+                        when (activeTab) {
+                            SettingsTab.APPEARANCE -> {
+                                // Theme & Calendar Layout
+                                SettingsGroup(title = stringResource(R.string.tab_appearance)) {
+                                    SettingsBubble {
+                                        Column(
+                                            modifier = Modifier.padding(20.dp),
+                                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.settings_section_theme),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = colors.onSurface
                                             )
-                                        } else {
-                                            stringResource(R.string.settings_custom_program_desc)
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                FilledTonalButton(
-                                    onClick = { showCustomProgramPicker = true },
-                                    shape = CircleShape,
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            if (customProgramCourses.isNotEmpty()) R.string.btn_edit
-                                            else R.string.btn_choose_courses
-                                        )
-                                    )
-                                }
-                            }
-
-                            if (selectedCoursePreview.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(14.dp))
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    selectedCoursePreview.take(4).forEach { course ->
-                                        Text(
-                                            text = course.title,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(colors.surfaceContainerLow)
-                                                .border(0.75.dp, colors.outlineVariant, CircleShape)
-                                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .selectableGroup(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                ThemePreviewTile(
+                                                    label = stringResource(R.string.theme_light),
+                                                    selected = themeMode == ThemeMode.LIGHT,
+                                                    mode = ThemeMode.LIGHT,
+                                                    onClick = { onThemeModeChange(ThemeMode.LIGHT) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                ThemePreviewTile(
+                                                    label = stringResource(R.string.theme_dark),
+                                                    selected = themeMode == ThemeMode.DARK,
+                                                    mode = ThemeMode.DARK,
+                                                    onClick = { onThemeModeChange(ThemeMode.DARK) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                ThemePreviewTile(
+                                                    label = stringResource(R.string.theme_system),
+                                                    selected = themeMode == ThemeMode.SYSTEM,
+                                                    mode = ThemeMode.SYSTEM,
+                                                    onClick = { onThemeModeChange(ThemeMode.SYSTEM) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
                                     }
-                                    if (selectedCoursePreview.size > 4) {
-                                        Text(
-                                            text = "+${selectedCoursePreview.size - 4}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colors.primary,
+
+                                    Spacer(modifier = Modifier.height(6.dp))
+
+                                    SettingsBubble {
+                                        Column(
+                                            modifier = Modifier.padding(20.dp),
+                                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.settings_section_layout),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = colors.onSurface
+                                            )
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .selectableGroup(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                LayoutPreviewTile(
+                                                    title = stringResource(R.string.layout_split),
+                                                    description = stringResource(R.string.layout_split_desc),
+                                                    selected = displayLayoutMode == DisplayLayoutMode.SPLIT,
+                                                    isFullScreen = false,
+                                                    onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.SPLIT) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                LayoutPreviewTile(
+                                                    title = stringResource(R.string.layout_fullscreen),
+                                                    description = stringResource(R.string.layout_fullscreen_desc),
+                                                    selected = displayLayoutMode == DisplayLayoutMode.FULLSCREEN,
+                                                    isFullScreen = true,
+                                                    onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.FULLSCREEN) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Language
+                                SettingsGroup(title = stringResource(R.string.settings_section_language)) {
+                                    SettingsBubble {
+                                        Row(
                                             modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(colors.primaryContainer)
-                                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
+                                                .fillMaxWidth()
+                                                .padding(12.dp)
+                                                .selectableGroup(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            LanguagePill(
+                                                label = stringResource(R.string.lang_el),
+                                                selected = appLanguage == AppLanguage.GREEK,
+                                                onClick = { onLanguageChange(AppLanguage.GREEK) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            LanguagePill(
+                                                label = stringResource(R.string.lang_en),
+                                                selected = appLanguage == AppLanguage.ENGLISH,
+                                                onClick = { onLanguageChange(AppLanguage.ENGLISH) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
                             }
 
-                            if (customProgramCourses.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(14.dp))
-                                HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
-                                Spacer(modifier = Modifier.height(10.dp))
+                            SettingsTab.SCHEDULE -> {
+                                // Semester & Custom Program — each in its own airy bubble
+                                SettingsGroup(title = stringResource(R.string.settings_section_semester)) {
+                                    SettingsBubble {
+                                        Column(modifier = Modifier.padding(20.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(44.dp)
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .background(colors.primaryContainer),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.School,
+                                                        contentDescription = null,
+                                                        tint = colors.onPrimaryContainer,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(14.dp))
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = stringResource(R.string.settings_current_semester),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = colors.onSurfaceVariant
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = if (customProgramEnabled && customProgramCourses.isNotEmpty()) {
+                                                            stringResource(R.string.settings_custom_program_active)
+                                                        } else {
+                                                            semesterLabel(selectedSemester)
+                                                        },
+                                                        style = MaterialTheme.typography.bodyLarge,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = colors.onSurface
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(10.dp))
+                                                FilledTonalButton(
+                                                    onClick = { showSemesterDialog = true },
+                                                    shape = CircleShape,
+                                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                                ) {
+                                                    Text(text = stringResource(R.string.btn_change))
+                                                }
+                                            }
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .toggleable(
-                                            value = customProgramEnabled,
-                                            role = Role.Switch,
-                                            onValueChange = onCustomProgramEnabledChange
-                                        )
-                                        .padding(vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.settings_custom_program_active),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colors.onSurface,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Spacer(modifier = Modifier.width(14.dp))
-                                    Switch(
-                                        checked = customProgramEnabled,
-                                        onCheckedChange = null
-                                    )
+                                            Spacer(modifier = Modifier.height(16.dp))
+                                            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+                                            Spacer(modifier = Modifier.height(10.dp))
+
+                                            val pdeImplied = selectedSemester == CalendarEvent.SEMESTER_PDE
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .toggleable(
+                                                        value = includePde || pdeImplied,
+                                                        enabled = !pdeImplied,
+                                                        role = Role.Switch,
+                                                        onValueChange = onIncludePdeChange
+                                                    )
+                                                    .padding(vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = stringResource(R.string.settings_include_pde),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = colors.onSurface.copy(alpha = if (pdeImplied) 0.5f else 1f)
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = stringResource(R.string.dialog_select_semester_pde_desc),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = colors.onSurfaceVariant
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(14.dp))
+                                                Switch(
+                                                    checked = includePde || pdeImplied,
+                                                    enabled = !pdeImplied,
+                                                    onCheckedChange = null
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(6.dp))
+
+                                    // Dedicated airy bubble for Custom Multi-Semester Program
+                                    SettingsBubble {
+                                        Column(modifier = Modifier.padding(20.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(44.dp)
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .background(colors.tertiaryContainer),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Tune,
+                                                        contentDescription = null,
+                                                        tint = colors.onTertiaryContainer,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(14.dp))
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = stringResource(R.string.settings_custom_program_title),
+                                                        style = MaterialTheme.typography.bodyLarge,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = colors.onSurface
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = if (customProgramCourses.isNotEmpty()) {
+                                                            pluralStringResource(
+                                                                R.plurals.count_selected_courses,
+                                                                customProgramCourses.size,
+                                                                customProgramCourses.size
+                                                            )
+                                                        } else {
+                                                            stringResource(R.string.settings_custom_program_desc)
+                                                        },
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = colors.onSurfaceVariant
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(10.dp))
+                                                FilledTonalButton(
+                                                    onClick = { showCustomProgramPicker = true },
+                                                    shape = CircleShape,
+                                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            if (customProgramCourses.isNotEmpty()) R.string.btn_edit
+                                                            else R.string.btn_choose_courses
+                                                        )
+                                                    )
+                                                }
+                                            }
+
+                                            if (selectedCoursePreview.isNotEmpty()) {
+                                                Spacer(modifier = Modifier.height(14.dp))
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    selectedCoursePreview.take(4).forEach { course ->
+                                                        Text(
+                                                            text = course.title,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = colors.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier
+                                                                .clip(CircleShape)
+                                                                .background(colors.surfaceContainerLow)
+                                                                .border(0.75.dp, colors.outlineVariant, CircleShape)
+                                                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                        )
+                                                    }
+                                                    if (selectedCoursePreview.size > 4) {
+                                                        Text(
+                                                            text = "+${selectedCoursePreview.size - 4}",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = colors.primary,
+                                                            modifier = Modifier
+                                                                .clip(CircleShape)
+                                                                .background(colors.primaryContainer)
+                                                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+
+                                            if (customProgramCourses.isNotEmpty()) {
+                                                Spacer(modifier = Modifier.height(14.dp))
+                                                HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+                                                Spacer(modifier = Modifier.height(10.dp))
+
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .toggleable(
+                                                            value = customProgramEnabled,
+                                                            role = Role.Switch,
+                                                            onValueChange = onCustomProgramEnabledChange
+                                                        )
+                                                        .padding(vertical = 6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.settings_custom_program_active),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = colors.onSurface,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(14.dp))
+                                                    Switch(
+                                                        checked = customProgramEnabled,
+                                                        onCheckedChange = null
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            SettingsTab.NOTIFICATIONS -> {
+                                NotificationsSettingsContent(
+                                    settings = notificationSettings,
+                                    onEnabledChange = onNotificationsEnabledChange,
+                                    onLeadMinutesChange = onNotificationLeadMinutesChange,
+                                    onSoundModeChange = onNotificationSoundModeChange,
+                                    onCustomSoundSelected = onCustomNotificationSoundSelected,
+                                    onImportCustomAudioFile = onImportCustomAudioFile,
+                                    onSendTestNotification = onSendTestNotification
+                                )
+                            }
+
+                            SettingsTab.DATA -> {
+                                // Data Management — calm, minimal bubble matching every other section
+                                SettingsGroup(title = stringResource(R.string.settings_section_data)) {
+                                    SettingsBubble {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable(role = Role.Button) { showClearConfirmationDialog = true }
+                                                .padding(horizontal = 20.dp, vertical = 18.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(40.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(colors.surfaceContainerLow),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.DeleteOutline,
+                                                    contentDescription = null,
+                                                    tint = colors.onSurfaceVariant,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(14.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(R.string.btn_clear_all_schedules),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = colors.onSurface
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = stringResource(R.string.desc_clear_all_schedules),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            TextButton(
+                                                onClick = { showClearConfirmationDialog = true },
+                                                colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.btn_clear_short),
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // About
+                                SettingsGroup(title = stringResource(R.string.tab_about)) {
+                                    SettingsBubble {
+                                        Column(
+                                            modifier = Modifier.padding(20.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Image(
+                                                    painter = painterResource(R.drawable.ic_app_logo),
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .size(38.dp)
+                                                        .clip(RoundedCornerShape(11.dp))
+                                                )
+                                                Spacer(modifier = Modifier.width(12.dp))
+                                                Text(
+                                                    text = stringResource(R.string.app_name),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = colors.onSurface,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = colors.onPrimaryContainer,
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(colors.primaryContainer)
+                                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
+                                            }
+
+                                            Text(
+                                                text = stringResource(R.string.about_built_by),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = colors.onSurface
+                                            )
+
+                                            Text(
+                                                text = stringResource(R.string.about_org_desc),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.onSurfaceVariant
+                                            )
+
+                                            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
+                                            Text(
+                                                text = stringResource(R.string.about_disclaimer_desc),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.onSurfaceVariant
+                                            )
+
+                                            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
+                                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text(
+                                                    text = stringResource(R.string.about_libraries_title),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = colors.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.about_libraries_desc),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = colors.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                // Section 3: Language
-                SettingsGroup(title = stringResource(R.string.settings_section_language)) {
-                    SettingsBubble {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp)
-                                .selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            LanguagePill(
-                                label = stringResource(R.string.lang_el),
-                                selected = appLanguage == AppLanguage.GREEK,
-                                onClick = { onLanguageChange(AppLanguage.GREEK) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            LanguagePill(
-                                label = stringResource(R.string.lang_en),
-                                selected = appLanguage == AppLanguage.ENGLISH,
-                                onClick = { onLanguageChange(AppLanguage.ENGLISH) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-
-                // Section 4: Data Management — calm, minimal bubble matching every other section
-                SettingsGroup(title = stringResource(R.string.settings_section_data)) {
-                    SettingsBubble {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.Button) { showClearConfirmationDialog = true }
-                                .padding(horizontal = 20.dp, vertical = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(colors.surfaceContainerLow),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = null,
-                                    tint = colors.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.btn_clear_all_schedules),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.desc_clear_all_schedules),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            TextButton(
-                                onClick = { showClearConfirmationDialog = true },
-                                colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.btn_clear_short),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Section 5: About
-                SettingsGroup(title = stringResource(R.string.tab_about)) {
-                    SettingsBubble {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Image(
-                                    painter = painterResource(R.drawable.ic_app_logo),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(11.dp))
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.onPrimaryContainer,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(colors.primaryContainer)
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-
-                            Text(
-                                text = stringResource(R.string.about_built_by),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.onSurface
-                            )
-
-                            Text(
-                                text = stringResource(R.string.about_org_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-
-                            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
-
-                            Text(
-                                text = stringResource(R.string.about_disclaimer_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-
-                            HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
-
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    text = stringResource(R.string.about_libraries_title),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onSurfaceVariant
-                                )
-                                Text(
-                                    text = stringResource(R.string.about_libraries_desc),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-                        }
+                        Spacer(modifier = Modifier.height(20.dp))
                     }
                 }
             }
@@ -766,9 +779,17 @@ fun SettingsScreen(
 }
 
 private enum class SettingsTab {
-    GENERAL,
-    NOTIFICATIONS
+    APPEARANCE,
+    SCHEDULE,
+    NOTIFICATIONS,
+    DATA
 }
+
+private data class SettingsCategorySpec(
+    val tab: SettingsTab,
+    val labelRes: Int,
+    val icon: ImageVector
+)
 
 @Composable
 private fun SettingsTabSwitcher(
@@ -778,51 +799,65 @@ private fun SettingsTabSwitcher(
 ) {
     val colors = MaterialTheme.colorScheme
     val isDark = LocalIsDarkTheme.current
-    Row(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(colors.surface)
-            .border(1.dp, colors.outlineVariant.copy(alpha = if (isDark) 0.9f else 0.8f), CircleShape)
-            .padding(4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        val tabs = listOf(
-            SettingsTab.GENERAL to stringResource(R.string.tab_general),
-            SettingsTab.NOTIFICATIONS to stringResource(R.string.tab_notifications)
+    val categories = remember {
+        listOf(
+            SettingsCategorySpec(SettingsTab.APPEARANCE, R.string.tab_appearance, Icons.Rounded.Palette),
+            SettingsCategorySpec(SettingsTab.SCHEDULE, R.string.tab_schedule, Icons.Rounded.School),
+            SettingsCategorySpec(SettingsTab.NOTIFICATIONS, R.string.tab_notifications, Icons.Rounded.NotificationsNone),
+            SettingsCategorySpec(SettingsTab.DATA, R.string.tab_data, Icons.Rounded.Storage)
         )
-        tabs.forEach { (tab, label) ->
-            val selected = tab == selectedTab
+    }
+
+    LazyRow(
+        modifier = modifier.selectableGroup(),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(categories, key = { it.tab.name }) { spec ->
+            val selected = spec.tab == selectedTab
             val bg by animateColorAsState(
-                targetValue = if (selected) colors.primary else Color.Transparent,
+                targetValue = if (selected) colors.primary else colors.surface,
                 animationSpec = tween(160),
-                label = "SettingsTabBg"
+                label = "SettingsCatBg"
             )
             val fg by animateColorAsState(
                 targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
                 animationSpec = tween(160),
-                label = "SettingsTabFg"
+                label = "SettingsCatFg"
             )
-            Box(
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(38.dp)
+                    .height(40.dp)
                     .clip(CircleShape)
                     .background(bg)
+                    .then(
+                        if (!selected) Modifier.border(
+                            1.dp,
+                            colors.outlineVariant.copy(alpha = if (isDark) 0.9f else 0.8f),
+                            CircleShape
+                        ) else Modifier
+                    )
                     .semantics {
                         this.selected = selected
                         role = Role.Tab
                     }
-                    .clickable { onTabSelected(tab) },
-                contentAlignment = Alignment.Center
+                    .clickable { onTabSelected(spec.tab) }
+                    .padding(horizontal = 15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
+                Icon(
+                    imageVector = spec.icon,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(17.dp)
+                )
                 Text(
-                    text = label,
+                    text = stringResource(spec.labelRes),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
             }
         }

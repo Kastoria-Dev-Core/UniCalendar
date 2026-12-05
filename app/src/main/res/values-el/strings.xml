@@ -27,8 +27,9 @@
     <!-- Settings Screen -->
     <string name="settings_title">Ρυθμίσεις</string>
     <string name="tab_appearance">Εμφάνιση</string>
-    <string name="tab_general">Γενικά</string>
+    <string name="tab_schedule">Πρόγραμμα</string>
     <string name="tab_notifications">Ειδοποιήσεις</string>
+    <string name="tab_data">Δεδομένα</string>
     <string name="tab_about">Σχετικά &amp; Συντελεστές</string>
 
     <string name="settings_section_theme">Θέμα Εφαρμογής</string>

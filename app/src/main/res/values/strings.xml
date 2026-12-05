@@ -27,8 +27,9 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="tab_appearance">Appearance</string>
-    <string name="tab_general">General</string>
+    <string name="tab_schedule">Schedule</string>
     <string name="tab_notifications">Notifications</string>
+    <string name="tab_data">Data</string>
     <string name="tab_about">About &amp; Attributions</string>
 
     <string name="settings_section_theme">App Theme</string>
