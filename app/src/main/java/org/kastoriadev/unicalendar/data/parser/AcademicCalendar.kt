@@ -9,7 +9,7 @@ import java.time.temporal.TemporalAdjusters
 /**
  * Greek academic-year rules used when expanding a weekly timetable into dated lessons.
  */
-internal object AcademicCalendar {
+object AcademicCalendar {
 
     enum class Term { WINTER, SPRING }
 
