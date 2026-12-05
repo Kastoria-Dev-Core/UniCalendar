@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
+import org.kastoriadev.unicalendar.domain.model.NotificationSettings
+import org.kastoriadev.unicalendar.domain.model.NotificationSoundMode
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
 
 class UserPreferences(context: Context) {
@@ -103,6 +105,50 @@ class UserPreferences(context: Context) {
             prefs.edit().putStringSet(KEY_CUSTOM_PROGRAM_COURSES, value.toSet()).apply()
         }
 
+    var notificationSettings: NotificationSettings
+        get() {
+            val modeName = prefs.getString(KEY_NOTIF_SOUND_MODE, NotificationSoundMode.DEFAULT.name)
+                ?: NotificationSoundMode.DEFAULT.name
+            val mode = try {
+                NotificationSoundMode.valueOf(modeName)
+            } catch (_: Exception) {
+                NotificationSoundMode.DEFAULT
+            }
+            val lead = prefs.getInt(KEY_NOTIF_LEAD_MINUTES, NotificationSettings.DEFAULT_LEAD_MINUTES)
+                .coerceIn(NotificationSettings.MIN_LEAD_MINUTES, NotificationSettings.MAX_LEAD_MINUTES)
+            return NotificationSettings(
+                enabled = prefs.getBoolean(KEY_NOTIF_ENABLED, false),
+                leadMinutes = lead,
+                soundMode = mode,
+                customSoundUri = prefs.getString(KEY_NOTIF_SOUND_URI, null),
+                customSoundName = prefs.getString(KEY_NOTIF_SOUND_NAME, null)
+            )
+        }
+        set(value) {
+            prefs.edit()
+                .putBoolean(KEY_NOTIF_ENABLED, value.enabled)
+                .putInt(
+                    KEY_NOTIF_LEAD_MINUTES,
+                    value.leadMinutes.coerceIn(NotificationSettings.MIN_LEAD_MINUTES, NotificationSettings.MAX_LEAD_MINUTES)
+                )
+                .putString(KEY_NOTIF_SOUND_MODE, value.soundMode.name)
+                .putString(KEY_NOTIF_SOUND_URI, value.customSoundUri)
+                .putString(KEY_NOTIF_SOUND_NAME, value.customSoundName)
+                .apply()
+        }
+
+    /** Active AlarmManager request codes tracked so stale reminders can be cancelled cleanly. */
+    var scheduledAlarmIds: Set<Int>
+        get() = prefs.getStringSet(KEY_SCHEDULED_ALARM_IDS, emptySet())
+            ?.mapNotNull { it.toIntOrNull() }
+            ?.toSet()
+            .orEmpty()
+        set(value) {
+            prefs.edit()
+                .putStringSet(KEY_SCHEDULED_ALARM_IDS, value.map { it.toString() }.toSet())
+                .apply()
+        }
+
     companion object {
         private const val PREFS_NAME = "unicalendar_user_prefs"
         private const val KEY_SELECTED_SEMESTER = "key_selected_semester"
@@ -116,5 +162,11 @@ class UserPreferences(context: Context) {
         private const val KEY_LAST_SYNC_LABEL = "key_last_sync_label"
         private const val KEY_CUSTOM_PROGRAM_ENABLED = "key_custom_program_enabled"
         private const val KEY_CUSTOM_PROGRAM_COURSES = "key_custom_program_courses"
+        private const val KEY_NOTIF_ENABLED = "key_notif_enabled"
+        private const val KEY_NOTIF_LEAD_MINUTES = "key_notif_lead_minutes"
+        private const val KEY_NOTIF_SOUND_MODE = "key_notif_sound_mode"
+        private const val KEY_NOTIF_SOUND_URI = "key_notif_sound_uri"
+        private const val KEY_NOTIF_SOUND_NAME = "key_notif_sound_name"
+        private const val KEY_SCHEDULED_ALARM_IDS = "key_scheduled_alarm_ids"
     }
 }

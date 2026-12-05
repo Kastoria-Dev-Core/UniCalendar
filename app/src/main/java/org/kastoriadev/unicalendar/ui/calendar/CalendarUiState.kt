@@ -3,6 +3,7 @@ package org.kastoriadev.unicalendar.ui.calendar
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
 import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
+import org.kastoriadev.unicalendar.domain.model.NotificationSettings
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
 import org.kastoriadev.unicalendar.util.UiText
 import java.time.DayOfWeek
@@ -23,6 +24,7 @@ data class CalendarUiState(
     val customProgramEnabled: Boolean = false,
     val customProgramCourses: Set<String> = emptySet(),
     val availableCourses: List<CourseOption> = emptyList(),
+    val notificationSettings: NotificationSettings = NotificationSettings(),
     val showSemesterPrompt: Boolean = false,
     val canDismissSemesterPrompt: Boolean = true,
     val showSettingsScreen: Boolean = false,

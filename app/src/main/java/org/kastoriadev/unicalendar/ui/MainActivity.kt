@@ -30,7 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.kastoriadev.unicalendar.UniCalendarApp
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
 import org.kastoriadev.unicalendar.ui.calendar.CalendarScreen
@@ -51,7 +55,8 @@ class MainActivity : ComponentActivity() {
             repository = app.eventRepository,
             syncManager = app.syncManager,
             userPreferences = app.userPreferences,
-            lastCrash = CrashLog.consume(app)
+            lastCrash = CrashLog.consume(app),
+            notificationScheduler = app.notificationManager
         )
     }
 
@@ -127,6 +132,7 @@ class MainActivity : ComponentActivity() {
                                         customProgramEnabled = uiState.customProgramEnabled,
                                         customProgramCourses = uiState.customProgramCourses,
                                         availableCourses = uiState.availableCourses,
+                                        notificationSettings = uiState.notificationSettings,
                                         onBack = viewModel::dismissSettings,
                                         onThemeModeChange = viewModel::setThemeMode,
                                         onDisplayLayoutModeChange = viewModel::setDisplayLayoutMode,
@@ -135,6 +141,12 @@ class MainActivity : ComponentActivity() {
                                         onIncludePdeChange = viewModel::setIncludePde,
                                         onCustomProgramEnabledChange = viewModel::setCustomProgramEnabled,
                                         onSaveCustomProgram = viewModel::saveCustomProgram,
+                                        onNotificationsEnabledChange = viewModel::setNotificationsEnabled,
+                                        onNotificationLeadMinutesChange = viewModel::setNotificationLeadMinutes,
+                                        onNotificationSoundModeChange = viewModel::setNotificationSoundMode,
+                                        onCustomNotificationSoundSelected = viewModel::setCustomNotificationSound,
+                                        onImportCustomAudioFile = ::importCustomNotificationSound,
+                                        onSendTestNotification = viewModel::sendTestNotification,
                                         onClearAllSchedules = viewModel::clearAllSchedules
                                     )
                                 } else {
@@ -205,6 +217,24 @@ class MainActivity : ComponentActivity() {
             fileName = { queryFileName(resolver, uri) },
             targetSemester = targetSemester
         )
+    }
+
+    /** Copies a user-picked audio file into app storage so Android notification channels can play it. */
+    private fun importCustomNotificationSound(uri: Uri, onResult: (Boolean) -> Unit) {
+        val app = application as UniCalendarApp
+        val resolver = applicationContext.contentResolver
+        lifecycleScope.launch {
+            val imported = withContext(Dispatchers.IO) {
+                val displayName = queryFileName(resolver, uri)
+                app.notificationManager.importCustomAudioFile(uri, displayName)
+            }
+            if (imported != null) {
+                viewModel.setCustomNotificationSound(imported.first, imported.second)
+                onResult(true)
+            } else {
+                onResult(false)
+            }
+        }
     }
 
     private companion object {

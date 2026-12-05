@@ -1,5 +1,6 @@
 package org.kastoriadev.unicalendar.ui.settings
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -86,6 +87,8 @@ import org.kastoriadev.unicalendar.R
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
 import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
+import org.kastoriadev.unicalendar.domain.model.NotificationSettings
+import org.kastoriadev.unicalendar.domain.model.NotificationSoundMode
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
 import org.kastoriadev.unicalendar.ui.calendar.CourseOption
 import org.kastoriadev.unicalendar.ui.calendar.components.SemesterSelectPromptDialog
@@ -112,6 +115,7 @@ fun SettingsScreen(
     customProgramEnabled: Boolean = false,
     customProgramCourses: Set<String> = emptySet(),
     availableCourses: List<CourseOption> = emptyList(),
+    notificationSettings: NotificationSettings = NotificationSettings(),
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDisplayLayoutModeChange: (DisplayLayoutMode) -> Unit,
@@ -120,12 +124,19 @@ fun SettingsScreen(
     onIncludePdeChange: (Boolean) -> Unit,
     onCustomProgramEnabledChange: (Boolean) -> Unit = {},
     onSaveCustomProgram: (Set<String>) -> Unit = {},
+    onNotificationsEnabledChange: (Boolean) -> Unit = {},
+    onNotificationLeadMinutesChange: (Int) -> Unit = {},
+    onNotificationSoundModeChange: (NotificationSoundMode) -> Unit = {},
+    onCustomNotificationSoundSelected: (uri: String, name: String) -> Unit = { _, _ -> },
+    onImportCustomAudioFile: (uri: Uri, onResult: (Boolean) -> Unit) -> Unit = { _, cb -> cb(false) },
+    onSendTestNotification: () -> Boolean = { false },
     onClearAllSchedules: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showClearConfirmationDialog by rememberSaveable { mutableStateOf(false) }
     var showSemesterDialog by rememberSaveable { mutableStateOf(false) }
     var showCustomProgramPicker by rememberSaveable { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf(SettingsTab.GENERAL) }
     val colors = MaterialTheme.colorScheme
 
     if (showCustomProgramPicker) {
@@ -189,10 +200,42 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(28.dp)
             ) {
+                SettingsTabSwitcher(
+                    selectedTab = selectedTab,
+                    onTabSelected = { selectedTab = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                    },
+                    label = "SettingsTabTransition",
+                    modifier = Modifier.weight(1f)
+                ) { activeTab ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(28.dp)
+                    ) {
+                        if (activeTab == SettingsTab.NOTIFICATIONS) {
+                            NotificationsSettingsContent(
+                                settings = notificationSettings,
+                                onEnabledChange = onNotificationsEnabledChange,
+                                onLeadMinutesChange = onNotificationLeadMinutesChange,
+                                onSoundModeChange = onNotificationSoundModeChange,
+                                onCustomSoundSelected = onCustomNotificationSoundSelected,
+                                onImportCustomAudioFile = onImportCustomAudioFile,
+                                onSendTestNotification = onSendTestNotification
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                        } else {
                 // Section 1: Appearance — separate bubble card for Theme and for Layout
                 SettingsGroup(title = stringResource(R.string.tab_appearance)) {
                     SettingsBubble {
@@ -656,6 +699,9 @@ fun SettingsScreen(
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
+                        }
+                    }
+                }
             }
         }
 
@@ -719,8 +765,72 @@ fun SettingsScreen(
     }
 }
 
+private enum class SettingsTab {
+    GENERAL,
+    NOTIFICATIONS
+}
+
 @Composable
-private fun SettingsGroup(
+private fun SettingsTabSwitcher(
+    selectedTab: SettingsTab,
+    onTabSelected: (SettingsTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant.copy(alpha = if (isDark) 0.9f else 0.8f), CircleShape)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        val tabs = listOf(
+            SettingsTab.GENERAL to stringResource(R.string.tab_general),
+            SettingsTab.NOTIFICATIONS to stringResource(R.string.tab_notifications)
+        )
+        tabs.forEach { (tab, label) ->
+            val selected = tab == selectedTab
+            val bg by animateColorAsState(
+                targetValue = if (selected) colors.primary else Color.Transparent,
+                animationSpec = tween(160),
+                label = "SettingsTabBg"
+            )
+            val fg by animateColorAsState(
+                targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                animationSpec = tween(160),
+                label = "SettingsTabFg"
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .semantics {
+                        this.selected = selected
+                        role = Role.Tab
+                    }
+                    .clickable { onTabSelected(tab) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsGroup(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -742,7 +852,7 @@ private fun SettingsGroup(
 
 /** Spacious rounded bubble container with a crisp subtle outline. */
 @Composable
-private fun SettingsBubble(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsBubble(content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     val isDark = LocalIsDarkTheme.current
     Card(

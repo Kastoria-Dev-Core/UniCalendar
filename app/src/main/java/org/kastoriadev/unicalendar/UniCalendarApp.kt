@@ -2,6 +2,7 @@ package org.kastoriadev.unicalendar
 
 import android.app.Application
 import org.kastoriadev.unicalendar.data.local.AppDatabase
+import org.kastoriadev.unicalendar.data.notifications.LectureNotificationManager
 import org.kastoriadev.unicalendar.data.preferences.UserPreferences
 import org.kastoriadev.unicalendar.data.repository.EventRepositoryImpl
 import org.kastoriadev.unicalendar.data.sync.ScheduleSyncManager
@@ -22,6 +23,9 @@ class UniCalendarApp : Application() {
     lateinit var userPreferences: UserPreferences
         private set
 
+    lateinit var notificationManager: LectureNotificationManager
+        private set
+
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
@@ -30,5 +34,6 @@ class UniCalendarApp : Application() {
         val httpClient = ScheduleSyncManager.defaultHttpClient(cacheDir)
         syncManager = ScheduleSyncManager(eventRepository, client = httpClient)
         userPreferences = UserPreferences(this)
+        notificationManager = LectureNotificationManager(this, userPreferences)
     }
 }

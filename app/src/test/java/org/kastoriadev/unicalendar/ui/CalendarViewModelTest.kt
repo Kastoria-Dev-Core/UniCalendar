@@ -15,11 +15,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.kastoriadev.unicalendar.data.notifications.NotificationScheduler
 import org.kastoriadev.unicalendar.data.sync.ScheduleSyncManager
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
 import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
 import org.kastoriadev.unicalendar.domain.model.EventFeed
+import org.kastoriadev.unicalendar.domain.model.NotificationSettings
+import org.kastoriadev.unicalendar.domain.model.NotificationSoundMode
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
 import org.kastoriadev.unicalendar.domain.repository.EventRepository
 import org.kastoriadev.unicalendar.ui.calendar.CalendarViewModel
@@ -445,5 +448,69 @@ class CalendarViewModelTest {
         assertTrue(viewModel.uiState.value.customProgramEnabled)
         assertTrue(viewModel.uiState.value.selectedDateEvents.any { it.title == "Ηλεκτρονική" })
         assertFalse(viewModel.uiState.value.selectedDateEvents.any { it.title == "Μεταγλωττιστές" })
+    }
+
+    @Test
+    fun notificationSettings_rescheduleVisibleLecturesAndClearCancelsAll() = runTest {
+        val repo = FakeEventRepository()
+        val date = LocalDate.of(2026, 11, 3)
+        repo.eventsFlow.value = listOf(
+            CalendarEvent(
+                id = 1,
+                title = "Φυσική",
+                semester = "1",
+                startTime = date.atTime(11, 0),
+                endTime = date.atTime(13, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            ),
+            CalendarEvent(
+                id = 2,
+                title = "Μεταγλωττιστές",
+                semester = "3",
+                startTime = date.atTime(13, 0),
+                endTime = date.atTime(15, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            )
+        )
+
+        var lastSyncedEvents: List<CalendarEvent> = emptyList()
+        var lastSettings: NotificationSettings? = null
+        var cancelCalls = 0
+        val fakeScheduler = object : NotificationScheduler {
+            override fun syncReminders(visibleEvents: List<CalendarEvent>, settings: NotificationSettings) {
+                lastSyncedEvents = visibleEvents
+                lastSettings = settings
+            }
+            override fun cancelAll() {
+                cancelCalls++
+            }
+            override fun sendTestNotification(settings: NotificationSettings): Boolean = true
+        }
+
+        val viewModel = CalendarViewModel(
+            repository = repo,
+            syncManager = ScheduleSyncManager(repo),
+            notificationScheduler = fakeScheduler
+        )
+        viewModel.setSemesterFilter("1")
+        viewModel.setNotificationsEnabled(true)
+        viewModel.setNotificationLeadMinutes(25)
+        viewModel.setCustomNotificationSound("content://media/internal/audio/media/42", "Bell")
+        advanceUntilIdle()
+
+        assertEquals(listOf("Φυσική"), lastSyncedEvents.map { it.title })
+        assertEquals(true, lastSettings?.enabled)
+        assertEquals(25, lastSettings?.leadMinutes)
+        assertEquals(NotificationSoundMode.CUSTOM, lastSettings?.soundMode)
+        assertEquals("Bell", lastSettings?.customSoundName)
+
+        viewModel.setNotificationSoundMode(NotificationSoundMode.VIBRATE_ONLY)
+        assertEquals(NotificationSoundMode.VIBRATE_ONLY, lastSettings?.soundMode)
+
+        viewModel.clearAllSchedules()
+        advanceUntilIdle()
+        assertEquals(1, cancelCalls)
     }
 }
