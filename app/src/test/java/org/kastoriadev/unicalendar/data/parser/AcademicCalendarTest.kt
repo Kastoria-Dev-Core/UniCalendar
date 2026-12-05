@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 class AcademicCalendarTest {
@@ -64,5 +65,30 @@ class AcademicCalendarTest {
         )
         assertEquals(LocalDate.of(2026, 10, 5), AcademicCalendar.termStart("", null, today))
         assertEquals(LocalDate.of(2027, 2, 8), AcademicCalendar.termStart("", null, LocalDate.of(2027, 3, 1)))
+    }
+
+    @Test
+    fun weeklyDates_neverSchedulesLecturesDuringExamPeriodOrPastFallbackTerm() {
+        val overlappingWindow = AcademicCalendar.TermWindow(
+            startDate = LocalDate.of(2026, 9, 28),
+            endDate = LocalDate.of(2027, 1, 29),
+            breaks = listOf(LocalDate.of(2026, 12, 24) to LocalDate.of(2027, 1, 6)),
+            examPeriod = LocalDate.of(2027, 1, 18) to LocalDate.of(2027, 2, 5)
+        )
+        val clamped = AcademicCalendar.weeklyDates(
+            day = DayOfWeek.MONDAY,
+            termStart = LocalDate.of(2026, 10, 5),
+            weeksPerTerm = DocxScheduleParser.TERM_WEEKS,
+            termWindow = overlappingWindow
+        )
+        assertTrue(clamped.all { it.isBefore(LocalDate.of(2027, 1, 18)) })
+
+        val fallback = AcademicCalendar.weeklyDates(
+            day = DayOfWeek.MONDAY,
+            termStart = LocalDate.of(2026, 10, 5),
+            weeksPerTerm = DocxScheduleParser.TERM_WEEKS,
+            termWindow = null
+        )
+        assertTrue(fallback.max().isBefore(LocalDate.of(2027, 1, 18)))
     }
 }

@@ -20,10 +20,14 @@ object AcademicCalendar {
     data class TermWindow(
         val startDate: LocalDate,
         val endDate: LocalDate,
-        val breaks: List<Pair<LocalDate, LocalDate>> = emptyList()
+        val breaks: List<Pair<LocalDate, LocalDate>> = emptyList(),
+        val examPeriod: Pair<LocalDate, LocalDate>? = null
     ) {
         fun isInBreak(date: LocalDate): Boolean =
             breaks.any { (from, to) -> !date.isBefore(from) && !date.isAfter(to) }
+
+        fun isInExamPeriod(date: LocalDate): Boolean =
+            examPeriod?.let { (from, to) -> !date.isBefore(from) && !date.isAfter(to) } ?: false
 
         /** True when this window belongs to the same term as an inferred [fallbackStart]. */
         fun matchesTerm(fallbackStart: LocalDate): Boolean =
@@ -42,10 +46,16 @@ object AcademicCalendar {
     ): List<LocalDate> {
         val window = termWindow?.takeIf { !it.endDate.isBefore(it.startDate) && it.matchesTerm(termStart) }
         if (window != null) {
+            val examCutoff = window.examPeriod?.first?.minusDays(1)
+            val effectiveEnd = if (examCutoff != null && examCutoff.isBefore(window.endDate)) {
+                examCutoff
+            } else {
+                window.endDate
+            }
             val result = mutableListOf<LocalDate>()
             var current = window.startDate.with(TemporalAdjusters.nextOrSame(day))
-            while (!current.isAfter(window.endDate)) {
-                if (!isNoLectureDay(current) && !window.isInBreak(current)) {
+            while (!current.isAfter(effectiveEnd)) {
+                if (!isNoLectureDay(current) && !window.isInBreak(current) && !window.isInExamPeriod(current)) {
                     result += current
                 }
                 current = current.plusWeeks(1)

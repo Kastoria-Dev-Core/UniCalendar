@@ -136,6 +136,7 @@ class SemesterScheduleParser {
 
     private fun buildResult(entries: List<Entry>, sourceUrl: String?): Result {
         var semesterRange: Pair<LocalDate, LocalDate>? = null
+        var examRange: Pair<LocalDate, LocalDate>? = null
         val breaks = mutableListOf<Pair<LocalDate, LocalDate>>()
         val events = mutableListOf<CalendarEvent>()
 
@@ -148,6 +149,8 @@ class SemesterScheduleParser {
                 semesterRange = start to end
             } else if (entry.dates.size >= 2 && isHolidayBreak(folded) && !end.isBefore(start)) {
                 breaks += start to end
+            } else if (entry.dates.size >= 2 && isExamPeriod(folded) && !end.isBefore(start)) {
+                examRange = start to end
             }
 
             val cleanTitle = formatTitle(entry.label)
@@ -179,8 +182,8 @@ class SemesterScheduleParser {
                 feed = EventFeed.ACADEMIC
             )
 
-            // Also mark the end of lectures when semester duration is given.
-            if (entry.dates.size >= 2 && isSemesterDuration(folded) && end != start) {
+            // Also mark the closing date for semester duration and exam period spans.
+            if (entry.dates.size >= 2 && end != start && (isSemesterDuration(folded) || isExamPeriod(folded))) {
                 events += CalendarEvent(
                     title = "$cleanTitle (Λήξη)",
                     description = description,
@@ -188,7 +191,7 @@ class SemesterScheduleParser {
                     semester = "",
                     startTime = end.atTime(LocalTime.of(9, 0)),
                     endTime = end.atTime(LocalTime.of(10, 0)),
-                    type = EventType.GENERAL,
+                    type = if (isExamPeriod(folded)) EventType.EXAM else EventType.GENERAL,
                     sourceUrl = sourceUrl,
                     isSynced = true,
                     feed = EventFeed.ACADEMIC
@@ -197,7 +200,12 @@ class SemesterScheduleParser {
         }
 
         val termWindow = semesterRange?.let { (from, to) ->
-            AcademicCalendar.TermWindow(startDate = from, endDate = to, breaks = breaks)
+            AcademicCalendar.TermWindow(
+                startDate = from,
+                endDate = to,
+                breaks = breaks,
+                examPeriod = examRange
+            )
         }
         return Result(
             termWindow = termWindow,
@@ -212,6 +220,11 @@ class SemesterScheduleParser {
 
     private fun isHolidayBreak(folded: String): Boolean =
         folded.contains("ΔΙΑΚΟΠ") || folded.contains("CHRISTMAS") || folded.contains("EASTER") || folded.contains("HOLIDAY")
+
+    private fun isExamPeriod(folded: String): Boolean =
+        (folded.contains("ΕΞΕΤΑΣ") || folded.contains("EXAM")) &&
+            !folded.contains("ΚΑΤΑΛΗΚΤΙΚ") &&
+            !folded.contains("ΔΗΛΩΣ")
 
     private fun classifyEventType(folded: String): EventType = when {
         folded.contains("ΚΑΤΑΛΗΚΤΙΚ") || folded.contains("ΔΗΛΩΣ") || folded.contains("ΕΓΓΡΑΦ") ||

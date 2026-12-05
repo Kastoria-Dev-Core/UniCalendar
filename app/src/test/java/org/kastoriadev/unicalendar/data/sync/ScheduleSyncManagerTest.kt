@@ -11,6 +11,7 @@ import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -226,6 +227,69 @@ class ScheduleSyncManagerTest {
         assertEquals(countBefore, events.size)
         assertEquals("Κεφάλαιο 2", events.first { it.title == "Φυσική" && it.startTime == physics.startTime }.notes)
         assertTrue(events.any { it.title == "Ομαδική μελέτη" && !it.isSynced })
+    }
+
+    @Test
+    fun resync_clearsStaleExamWeekLecturesWhenTermWindowShortens() = runBlocking {
+        // Simulate an older sync that spilled lectures into exam week (Jan 18-22, 2027)
+        // plus an older Spring 2026 term lecture that should stay untouched.
+        repository.insertEvents(
+            listOf(
+                CalendarEvent(
+                    title = "Φυσική",
+                    semester = "1",
+                    startTime = LocalDateTime.of(2027, 1, 19, 11, 0),
+                    endTime = LocalDateTime.of(2027, 1, 19, 13, 0),
+                    isSynced = true,
+                    feed = EventFeed.TIMETABLE
+                ),
+                CalendarEvent(
+                    title = "Φυσική",
+                    semester = "1",
+                    startTime = LocalDateTime.of(2027, 1, 25, 11, 0),
+                    endTime = LocalDateTime.of(2027, 1, 25, 13, 0),
+                    isSynced = true,
+                    feed = EventFeed.TIMETABLE
+                ),
+                CalendarEvent(
+                    title = "Δομές Δεδομένων",
+                    semester = "2",
+                    startTime = LocalDateTime.of(2026, 3, 2, 9, 0),
+                    endTime = LocalDateTime.of(2026, 3, 2, 11, 0),
+                    isSynced = true,
+                    feed = EventFeed.TIMETABLE
+                )
+            )
+        )
+
+        // Provide a winter chronodiagramma whose lectures end 8/1/2027 and exams run 18/1-5/2/2027.
+        routes["/page/SEMESTER_SCHEDULE"] = MockResponse().setBody(
+            """<section id="undergraduate"><h3>The current semester</h3><a class="doc-item" href="/files/chronodiagramma-cheim-2026-2027.docx"><span class="doc-item-label">Winter semester schedule</span></a></section>"""
+        )
+        routes["/files/chronodiagramma-cheim-2026-2027.docx"] = file(
+            TestDocuments.docx(
+                TestDocuments.document(
+                    TestDocuments.paragraph("ΔΙΑΡΚΕΙΑ ΕΞΑΜΗΝΟΥ  28/9/2026  8/1/2027"),
+                    TestDocuments.paragraph("ΔΙΑΚΟΠΕΣ ΧΡΙΣΤΟΥΓΕΝΝΩΝ  24/12/2026  6/1/2027"),
+                    TestDocuments.paragraph("ΕΞΕΤΑΣΕΙΣ ΧΕΙΜΕΡΙΝΟΥ ΕΞΑΜΗΝΟΥ  18/1/2027  5/2/2027")
+                )
+            )
+        )
+
+        val result = manager().syncUniversitySchedule(targetSemester = null)
+        assertTrue(result is SyncResult.Success)
+
+        val timetableEvents = repository.events.value.filter { it.feed == EventFeed.TIMETABLE }
+        val winterEvents = timetableEvents.filter { it.startTime.toLocalDate() >= LocalDate.of(2026, 9, 1) }
+        assertTrue(winterEvents.isNotEmpty())
+        assertTrue(
+            "Expected no lectures after 2027-01-08, found ${winterEvents.map { it.startTime.toLocalDate() }.max()}",
+            winterEvents.all { !it.startTime.toLocalDate().isAfter(LocalDate.of(2027, 1, 8)) }
+        )
+        assertFalse(winterEvents.any { it.startTime.toLocalDate() == LocalDate.of(2027, 1, 19) })
+        assertFalse(winterEvents.any { it.startTime.toLocalDate() == LocalDate.of(2027, 1, 25) })
+        // Earlier Spring 2026 term must remain intact.
+        assertTrue(timetableEvents.any { it.title == "Δομές Δεδομένων" && it.startTime.toLocalDate() == LocalDate.of(2026, 3, 2) })
     }
 
     @Test

@@ -31,10 +31,19 @@ class SemesterScheduleParserTest {
         assertNotNull(window)
         assertEquals(LocalDate.of(2026, 9, 28), window!!.startDate)
         assertEquals(LocalDate.of(2027, 1, 8), window.endDate)
+        assertEquals(LocalDate.of(2027, 1, 18) to LocalDate.of(2027, 2, 5), window.examPeriod)
         assertTrue(window.isInBreak(LocalDate.of(2026, 12, 25)))
         assertFalse(window.isInBreak(LocalDate.of(2026, 12, 22)))
+        assertTrue(window.isInExamPeriod(LocalDate.of(2027, 1, 18)))
+        assertTrue(window.isInExamPeriod(LocalDate.of(2027, 2, 5)))
+        assertFalse(window.isInExamPeriod(LocalDate.of(2027, 1, 8)))
 
         assertTrue(result.events.all { it.feed == EventFeed.ACADEMIC && it.semester.isEmpty() })
+
+        val examMarkers = result.events.filter { it.type == EventType.EXAM }
+        assertEquals(2, examMarkers.size)
+        assertEquals(LocalDate.of(2027, 1, 18), examMarkers.minOf { it.startTime.toLocalDate() })
+        assertEquals(LocalDate.of(2027, 2, 5), examMarkers.maxOf { it.startTime.toLocalDate() })
 
         val registration = result.events.first { GreekText.fold(it.title).contains("ΔΗΛΩΣΕΙΣ") }
         assertEquals(EventType.DEADLINE, registration.type)
@@ -62,6 +71,7 @@ class SemesterScheduleParserTest {
         assertNotNull(window)
         assertEquals(LocalDate.of(2027, 2, 15), window!!.startDate)
         assertEquals(LocalDate.of(2027, 5, 28), window.endDate)
+        assertEquals(LocalDate.of(2027, 6, 7) to LocalDate.of(2027, 7, 2), window.examPeriod)
         assertTrue(window.isInBreak(LocalDate.of(2027, 5, 2)))
         assertTrue(window.matchesTerm(LocalDate.of(2027, 2, 8)))
         assertFalse(window.matchesTerm(LocalDate.of(2026, 10, 5)))
