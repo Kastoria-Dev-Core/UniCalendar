@@ -36,12 +36,12 @@ class SemesterScheduleParserTest {
 
         assertTrue(result.events.all { it.feed == EventFeed.ACADEMIC && it.semester.isEmpty() })
 
-        val registration = result.events.first { it.title.contains("Δηλώσεις", ignoreCase = true) }
+        val registration = result.events.first { GreekText.fold(it.title).contains("ΔΗΛΩΣΕΙΣ") }
         assertEquals(EventType.DEADLINE, registration.type)
         assertEquals(LocalDate.of(2026, 10, 30), registration.startTime.toLocalDate())
         assertEquals("28/09/2026 – 30/10/2026", registration.description)
 
-        val gradDeadline = result.events.first { it.title.contains("αιτήσεων", ignoreCase = true) }
+        val gradDeadline = result.events.first { GreekText.fold(it.title).contains("ΑΙΤΗΣΕΩΝ") }
         assertEquals(EventType.DEADLINE, gradDeadline.type)
         assertEquals(LocalDate.of(2026, 11, 16), gradDeadline.startTime.toLocalDate())
     }
