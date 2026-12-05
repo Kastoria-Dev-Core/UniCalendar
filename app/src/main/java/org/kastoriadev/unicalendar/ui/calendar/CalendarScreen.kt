@@ -91,6 +91,7 @@ fun CalendarScreen(
     uiState: CalendarUiState,
     onViewModeChange: (CalendarViewMode) -> Unit,
     onSemesterFilterChange: (String?) -> Unit,
+    onSelectCustomProgram: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onDismissSemesterPrompt: () -> Unit,
     onSemesterConfirmed: (semester: String, includePde: Boolean) -> Unit,
@@ -216,7 +217,10 @@ fun CalendarScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 SemesterFilterRow(
                     selectedSemester = uiState.selectedSemester,
-                    onSemesterSelected = onSemesterFilterChange
+                    onSemesterSelected = onSemesterFilterChange,
+                    hasCustomProgram = uiState.customProgramCourses.isNotEmpty(),
+                    isCustomProgramActive = uiState.customProgramEnabled,
+                    onCustomProgramSelected = onSelectCustomProgram
                 )
 
                 val calendarPane: @Composable ColumnScope.(fillHeight: Boolean) -> Unit = { fillHeight ->

@@ -42,6 +42,19 @@
 
     <string name="settings_section_semester">Semester</string>
     <string name="settings_current_semester">Active calendar</string>
+    <string name="settings_custom_program_title">Custom Program</string>
+    <string name="settings_custom_program_desc">Pick exact lessons across multiple semesters (e.g. owed courses from older semesters).</string>
+    <string name="settings_custom_program_active">Using custom program</string>
+    <string name="btn_choose_courses">Choose</string>
+    <string name="filter_my_program">My Program</string>
+    <string name="custom_program_search_hint">Search courses…</string>
+    <string name="custom_program_select_all">Select all</string>
+    <string name="custom_program_clear_group">Clear</string>
+    <string name="custom_program_clear_all">Clear all</string>
+    <string name="custom_program_save">Save Program</string>
+    <string name="custom_program_empty_title">No synced courses yet</string>
+    <string name="custom_program_empty_desc">Sync the full department timetable (All Courses) first so you can pick lessons from any semester.</string>
+    <string name="custom_program_no_matches">No courses match your search</string>
 
     <string name="settings_section_language">Language</string>
     <string name="lang_en">English</string>
@@ -139,6 +152,10 @@
     <plurals name="count_scheduled">
         <item quantity="one">%d scheduled event</item>
         <item quantity="other">%d scheduled events</item>
+    </plurals>
+    <plurals name="count_selected_courses">
+        <item quantity="one">%d course selected</item>
+        <item quantity="other">%d courses selected</item>
     </plurals>
 
     <!-- Calendar & Event List UI -->

@@ -42,6 +42,19 @@
 
     <string name="settings_section_semester">Εξάμηνο</string>
     <string name="settings_current_semester">Ενεργό πρόγραμμα</string>
+    <string name="settings_custom_program_title">Προσωπικό Πρόγραμμα</string>
+    <string name="settings_custom_program_desc">Επιλέξτε ακριβώς ποια μαθήματα θέλετε από διαφορετικά εξάμηνα (π.χ. χρωστούμενα μαθήματα).</string>
+    <string name="settings_custom_program_active">Ενεργό προσωπικό πρόγραμμα</string>
+    <string name="btn_choose_courses">Επιλογή</string>
+    <string name="filter_my_program">Πρόγραμμά μου</string>
+    <string name="custom_program_search_hint">Αναζήτηση μαθήματος…</string>
+    <string name="custom_program_select_all">Όλα</string>
+    <string name="custom_program_clear_group">Καθαρισμός</string>
+    <string name="custom_program_clear_all">Εκκαθάριση</string>
+    <string name="custom_program_save">Αποθήκευση Προγράμματος</string>
+    <string name="custom_program_empty_title">Δεν υπάρχουν συγχρονισμένα μαθήματα</string>
+    <string name="custom_program_empty_desc">Κάντε πρώτα συγχρονισμό με «Όλα τα Μαθήματα» ώστε να εμφανιστούν τα μαθήματα όλων των εξαμήνων για επιλογή.</string>
+    <string name="custom_program_no_matches">Δεν βρέθηκαν μαθήματα για την αναζήτησή σας</string>
 
     <string name="settings_section_language">Γλώσσα</string>
     <string name="lang_en">English</string>
@@ -139,6 +152,10 @@
     <plurals name="count_scheduled">
         <item quantity="one">%d προγραμματισμένο συμβάν</item>
         <item quantity="other">%d προγραμματισμένα συμβάντα</item>
+    </plurals>
+    <plurals name="count_selected_courses">
+        <item quantity="one">%d επιλεγμένο μάθημα</item>
+        <item quantity="other">%d επιλεγμένα μαθήματα</item>
     </plurals>
 
     <!-- Calendar & Event List UI -->
