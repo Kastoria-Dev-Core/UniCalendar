@@ -63,6 +63,7 @@
     <!-- Data Management & Reset -->
     <string name="settings_section_data">Διαχείριση Προγραμμάτων</string>
     <string name="btn_clear_all_schedules">Διαγραφή Όλων των Προγραμμάτων</string>
+    <string name="btn_clear_short">Διαγραφή</string>
     <string name="desc_clear_all_schedules">Διαγράφει όλα τα εισαγόμενα προγράμματα, μαθήματα και σημειώσεις επαναφέροντας το ημερολόγιο σε κενή κατάσταση.</string>
     <string name="dialog_clear_all_title">Διαγραφή Όλων των Προγραμμάτων;</string>
     <string name="dialog_clear_all_desc">Είστε βέβαιοι ότι θέλετε να διαγράψετε όλα τα προγράμματα και μαθήματα; Αυτή η ενέργεια επαναφέρει το ημερολόγιο σε εντελώς κενή κατάσταση και δεν μπορεί να αναιρεθεί.</string>
@@ -156,6 +157,10 @@
     <plurals name="count_selected_courses">
         <item quantity="one">%d επιλεγμένο μάθημα</item>
         <item quantity="other">%d επιλεγμένα μαθήματα</item>
+    </plurals>
+    <plurals name="count_semesters">
+        <item quantity="one">%d εξάμηνο</item>
+        <item quantity="other">%d εξάμηνα</item>
     </plurals>
 
     <!-- Calendar & Event List UI -->

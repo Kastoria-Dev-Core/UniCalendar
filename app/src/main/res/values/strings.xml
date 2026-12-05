@@ -63,6 +63,7 @@
     <!-- Data Management & Reset -->
     <string name="settings_section_data">Schedule Data Management</string>
     <string name="btn_clear_all_schedules">Clear All Schedules</string>
+    <string name="btn_clear_short">Clear</string>
     <string name="desc_clear_all_schedules">Deletes all imported schedules, courses, and custom entries to revert the calendar to completely blank.</string>
     <string name="dialog_clear_all_title">Clear All Schedules?</string>
     <string name="dialog_clear_all_desc">Are you sure you want to delete all schedules and courses? This will revert the calendar to a completely blank state and cannot be undone.</string>
@@ -156,6 +157,10 @@
     <plurals name="count_selected_courses">
         <item quantity="one">%d course selected</item>
         <item quantity="other">%d courses selected</item>
+    </plurals>
+    <plurals name="count_semesters">
+        <item quantity="one">%d semester</item>
+        <item quantity="other">%d semesters</item>
     </plurals>
 
     <!-- Calendar & Event List UI -->
