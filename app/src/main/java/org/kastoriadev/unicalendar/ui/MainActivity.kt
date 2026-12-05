@@ -133,6 +133,9 @@ class MainActivity : ComponentActivity() {
                                         customProgramCourses = uiState.customProgramCourses,
                                         availableCourses = uiState.availableCourses,
                                         notificationSettings = uiState.notificationSettings,
+                                        lastSyncedAt = uiState.lastSyncedAt,
+                                        lastSyncLabel = uiState.lastSyncLabel,
+                                        isSyncing = uiState.isSyncing,
                                         onBack = viewModel::dismissSettings,
                                         onThemeModeChange = viewModel::setThemeMode,
                                         onDisplayLayoutModeChange = viewModel::setDisplayLayoutMode,
@@ -147,6 +150,8 @@ class MainActivity : ComponentActivity() {
                                         onCustomNotificationSoundSelected = viewModel::setCustomNotificationSound,
                                         onImportCustomAudioFile = ::importCustomNotificationSound,
                                         onSendTestNotification = viewModel::sendTestNotification,
+                                        onSyncNow = { viewModel.syncFromUniversity(null) },
+                                        onResetPreferences = viewModel::resetPreferences,
                                         onClearAllSchedules = viewModel::clearAllSchedules
                                     )
                                 } else {

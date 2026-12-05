@@ -217,6 +217,25 @@ class CalendarViewModel(
         _uiState.update { it.copy(showSettingsScreen = false) }
     }
 
+    fun resetPreferences() {
+        val defaultNotifications = NotificationSettings()
+        userPreferences?.let { prefs ->
+            prefs.themeMode = ThemeMode.LIGHT
+            prefs.displayLayoutMode = DisplayLayoutMode.SPLIT
+            prefs.includePde = false
+            prefs.notificationSettings = defaultNotifications
+        }
+        notificationScheduler.cancelAll()
+        _uiState.update { current ->
+            current.withEvents(pde = false).copy(
+                themeMode = ThemeMode.LIGHT,
+                displayLayoutMode = DisplayLayoutMode.SPLIT,
+                notificationSettings = defaultNotifications,
+                userMessage = UserMessage(UiText.StringResource(R.string.msg_preferences_reset))
+            )
+        }
+    }
+
     fun clearAllSchedules() {
         viewModelScope.launch {
             repository.clearAllEvents()

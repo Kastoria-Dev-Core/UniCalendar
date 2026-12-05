@@ -30,7 +30,21 @@
     <string name="tab_schedule">Schedule</string>
     <string name="tab_notifications">Notifications</string>
     <string name="tab_data">Data</string>
+    <string name="tab_about_short">About</string>
     <string name="tab_about">About &amp; Attributions</string>
+    <string name="settings_cat_data_desc">Sync, preferences, and stored schedules</string>
+    <string name="settings_cat_about_desc">Version %1$s · Kastoria Dev Core</string>
+    <string name="settings_cat_notif_off">Off</string>
+    <string name="settings_sync_title">University schedule</string>
+    <string name="settings_sync_never">Not synced yet</string>
+    <string name="settings_sync_last">Last synced %1$s</string>
+    <string name="settings_sync_syncing">Syncing…</string>
+    <string name="settings_reset_prefs_title">Reset preferences</string>
+    <string name="settings_reset_prefs_desc">Restore default theme, layout, and notification settings without deleting your events.</string>
+    <string name="btn_reset_short">Reset</string>
+    <string name="dialog_reset_prefs_title">Reset Preferences?</string>
+    <string name="dialog_reset_prefs_desc">Theme, layout, and notification settings will return to their defaults. Your synced schedules and personal notes will stay untouched.</string>
+    <string name="msg_preferences_reset">Preferences reset to defaults</string>
 
     <string name="settings_section_theme">App Theme</string>
     <string name="theme_light">Light</string>

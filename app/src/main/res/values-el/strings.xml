@@ -30,7 +30,21 @@
     <string name="tab_schedule">Πρόγραμμα</string>
     <string name="tab_notifications">Ειδοποιήσεις</string>
     <string name="tab_data">Δεδομένα</string>
+    <string name="tab_about_short">Σχετικά</string>
     <string name="tab_about">Σχετικά &amp; Συντελεστές</string>
+    <string name="settings_cat_data_desc">Συγχρονισμός, προτιμήσεις και αποθηκευμένα προγράμματα</string>
+    <string name="settings_cat_about_desc">Έκδοση %1$s · Kastoria Dev Core</string>
+    <string name="settings_cat_notif_off">Ανενεργές</string>
+    <string name="settings_sync_title">Πρόγραμμα Τμήματος</string>
+    <string name="settings_sync_never">Δεν έχει συγχρονιστεί ακόμη</string>
+    <string name="settings_sync_last">Τελευταίος συγχρονισμός %1$s</string>
+    <string name="settings_sync_syncing">Συγχρονισμός…</string>
+    <string name="settings_reset_prefs_title">Επαναφορά προτιμήσεων</string>
+    <string name="settings_reset_prefs_desc">Επαναφορά προεπιλεγμένου θέματος, προβολής και ειδοποιήσεων χωρίς διαγραφή συμβάντων.</string>
+    <string name="btn_reset_short">Επαναφορά</string>
+    <string name="dialog_reset_prefs_title">Επαναφορά Προτιμήσεων;</string>
+    <string name="dialog_reset_prefs_desc">Το θέμα, η προβολή και οι ρυθμίσεις ειδοποιήσεων θα επανέλθουν στις προεπιλογές. Τα προγράμματα και οι σημειώσεις σας θα παραμείνουν ανέπαφα.</string>
+    <string name="msg_preferences_reset">Οι προτιμήσεις επαναφέρθηκαν στις προεπιλογές</string>
 
     <string name="settings_section_theme">Θέμα Εφαρμογής</string>
     <string name="theme_light">Φωτεινό</string>
