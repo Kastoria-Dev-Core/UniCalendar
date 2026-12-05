@@ -11,7 +11,6 @@ import java.io.InputStream
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.temporal.TemporalAdjusters
 
 /**
  * Parses the department's weekly timetable (.docx) into dated lessons.
@@ -39,7 +38,11 @@ class DocxScheduleParser(
     fun parseDocumentXml(xmlContent: String, sourceUrl: String?): List<CalendarEvent> =
         parseDocument(DocxReader.parseXml(xmlContent.toByteArray(Charsets.UTF_8)), sourceUrl)
 
-    internal fun parseDocument(document: Document, sourceUrl: String?): List<CalendarEvent> {
+    internal fun parseDocument(
+        document: Document,
+        sourceUrl: String?,
+        termWindow: AcademicCalendar.TermWindow? = null
+    ): List<CalendarEvent> {
         val blocks = DocxReader.bodyBlocks(document)
         val heading = blocks
             .takeWhile { !DocxReader.isTable(it) }
@@ -67,9 +70,9 @@ class DocxScheduleParser(
                 val tableSemester = rows.take(headerIndex)
                     .firstNotNullOfOrNull { row -> detectSemester(row.joinToString(" ") { it.text }) }
                     ?: currentSemester
-                events += parseGrid(rows, headerIndex, tableSemester, sourceUrl, termStart)
+                events += parseGrid(rows, headerIndex, tableSemester, sourceUrl, termStart, termWindow)
             } else {
-                currentDay = parseRows(rows, currentSemester, currentDay, sourceUrl, termStart, events)
+                currentDay = parseRows(rows, currentSemester, currentDay, sourceUrl, termStart, termWindow, events)
             }
         }
 
@@ -85,7 +88,8 @@ class DocxScheduleParser(
         headerIndex: Int,
         semester: String,
         sourceUrl: String?,
-        termStart: LocalDate
+        termStart: LocalDate,
+        termWindow: AcademicCalendar.TermWindow?
     ): List<CalendarEvent> {
         val dayByColumn = dayColumns(rows[headerIndex])
 
@@ -106,7 +110,7 @@ class DocxScheduleParser(
             val course = open.remove(column) ?: return
             val start = slots[course.startRow]?.first ?: return
             val end = slots[course.endRow]?.second ?: return
-            events += lessons(course.lines, course.day, start, end, semester, sourceUrl, termStart)
+            events += lessons(course.lines, course.day, start, end, semester, sourceUrl, termStart, termWindow)
         }
 
         for (r in headerIndex + 1 until rows.size) {
@@ -157,6 +161,7 @@ class DocxScheduleParser(
         initialDay: DayOfWeek?,
         sourceUrl: String?,
         termStart: LocalDate,
+        termWindow: AcademicCalendar.TermWindow?,
         out: MutableList<CalendarEvent>
     ): DayOfWeek? {
         var currentDay = initialDay
@@ -172,7 +177,7 @@ class DocxScheduleParser(
             if (day != null && time != null) {
                 val title = extractCourseTitle(texts)
                 if (title.isNotBlank()) {
-                    out += weeklyDates(day, termStart).map { date ->
+                    out += weeklyDates(day, termStart, termWindow).map { date ->
                         CalendarEvent(
                             title = title,
                             location = extractLocation(texts),
@@ -248,14 +253,15 @@ class DocxScheduleParser(
         end: LocalTime,
         semester: String,
         sourceUrl: String?,
-        termStart: LocalDate
+        termStart: LocalDate,
+        termWindow: AcademicCalendar.TermWindow?
     ): List<CalendarEvent> {
         if (!end.isAfter(start)) return emptyList()
         val (title, instructor, location) = parseCellContent(lines)
         if (title.isBlank()) return emptyList()
         val description = if (instructor.isNotBlank()) "$INSTRUCTOR_LABEL $instructor" else ""
         val type = inferLessonType(title)
-        return weeklyDates(day, termStart).map { date ->
+        return weeklyDates(day, termStart, termWindow).map { date ->
             CalendarEvent(
                 title = title,
                 description = description,
@@ -271,12 +277,11 @@ class DocxScheduleParser(
         }
     }
 
-    private fun weeklyDates(day: DayOfWeek, termStart: LocalDate): List<LocalDate> {
-        val first = termStart.with(TemporalAdjusters.nextOrSame(day))
-        return (0 until weeksPerTerm)
-            .map { first.plusWeeks(it.toLong()) }
-            .filterNot(AcademicCalendar::isNoLectureDay)
-    }
+    private fun weeklyDates(
+        day: DayOfWeek,
+        termStart: LocalDate,
+        termWindow: AcademicCalendar.TermWindow? = null
+    ): List<LocalDate> = AcademicCalendar.weeklyDates(day, termStart, weeksPerTerm, termWindow)
 
     // endregion
 
@@ -323,7 +328,7 @@ class DocxScheduleParser(
         private val NON_TITLE_KEYWORDS = listOf("ΑΙΘΟΥΣ", "ΑΜΦΙΘΕΑΤΡ", "ROOM", "ΗΜΕΡΑ", "ΩΡΑ")
         private val LAB_SUFFIX = Regex("[-–]\\s*ΑΠ(?![\\p{L}])")
 
-        private fun extractTimeRange(text: String): Pair<LocalTime, LocalTime>? {
+        internal fun extractTimeRange(text: String): Pair<LocalTime, LocalTime>? {
             val normalized = text.replace(Regex("\\s+"), "")
             val match = TIME_RANGE.find(normalized) ?: return null
             val start = parseFlexibleTime(match.groupValues[1]) ?: return null

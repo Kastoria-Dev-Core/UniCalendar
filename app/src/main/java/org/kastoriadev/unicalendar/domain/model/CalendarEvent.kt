@@ -20,8 +20,9 @@ data class CalendarEvent(
     val isSynced: Boolean = false,
     val feed: EventFeed = EventFeed.MANUAL
 ) {
-    val semesters: Set<String>
-        get() = parseSemesters(semester)
+    val semesters: Set<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        parseSemesters(semester)
+    }
 
     companion object {
         const val SEMESTER_PDE = "PDE"

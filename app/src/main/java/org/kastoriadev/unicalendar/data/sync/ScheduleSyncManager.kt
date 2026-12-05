@@ -6,8 +6,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import org.kastoriadev.unicalendar.BuildConfig
+import org.kastoriadev.unicalendar.data.parser.AcademicCalendar
 import org.kastoriadev.unicalendar.data.parser.ScheduleDocumentParser
 import org.kastoriadev.unicalendar.data.sync.UniversityScheduleLocator.Schedule
 import org.kastoriadev.unicalendar.domain.model.EventFeed
@@ -16,6 +18,7 @@ import org.kastoriadev.unicalendar.domain.model.SyncResult
 import org.kastoriadev.unicalendar.domain.repository.EventRepository
 import org.kastoriadev.unicalendar.util.toErrorDetails
 import org.xml.sax.SAXException
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.time.LocalTime
@@ -26,7 +29,8 @@ class ScheduleSyncManager(
     client: OkHttpClient = defaultHttpClient(),
     private val locator: UniversityScheduleLocator = UniversityScheduleLocator(client),
     private val documentParser: ScheduleDocumentParser = ScheduleDocumentParser(),
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val apiClient: ScheduleApiClient? = defaultApiClient(client)
 ) {
 
     private sealed interface FeedOutcome {
@@ -36,29 +40,87 @@ class ScheduleSyncManager(
 
     /**
      * Downloads the department's current timetable and exam schedule and replaces the previously
-     * synced copies. A source that fails keeps its old events; the other is still updated.
+     * synced copies. Uses the pre-parsed Vercel schedule API when configured, falling back per
+     * feed to the department's .docx documents if the API is unreachable or missing a feed.
      *
      * @param targetSemester semester key to import ("1".."8", "PDE"), or null/"ALL" for everything.
      */
     suspend fun syncUniversitySchedule(targetSemester: String?): SyncResult = withContext(ioDispatcher) {
         val semester = normalizeSemester(targetSemester)
+        val remote = try {
+            apiClient?.fetchSchedule()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+
+        // Reuse the studies HTML page across all feeds during this sync.
+        val pageCache = HashMap<String, String>()
+
+        // Fetch the optional semester schedule (chronodiagramma) first so its exact lecture dates
+        // and holiday breaks (for winter OR spring) align the weekly timetable accurately.
+        val (termWindow, academicOutcome) = if (remote?.academic != null) {
+            null to storeRemote(EventFeed.ACADEMIC, remote.academic, semester = null)
+        } else {
+            syncSemesterScheduleOptional(pageCache)
+        }
+
         val (timetable, exams) = coroutineScope {
-            val timetable = async { syncPublished(Schedule.TIMETABLE, EventFeed.TIMETABLE, semester) }
-            val exams = async { syncPublished(Schedule.EXAMS, EventFeed.EXAMS, semester) }
+            val timetable = async {
+                remote?.timetable?.let { storeRemote(EventFeed.TIMETABLE, it, semester) }
+                    ?: syncPublished(Schedule.TIMETABLE, EventFeed.TIMETABLE, semester, pageCache, termWindow)
+            }
+            val exams = async {
+                remote?.exams?.let { storeRemote(EventFeed.EXAMS, it, semester) }
+                    ?: syncPublished(Schedule.EXAMS, EventFeed.EXAMS, semester, pageCache, termWindow = null)
+            }
             timetable.await() to exams.await()
         }
 
-        if (timetable is FeedOutcome.Failed && exams is FeedOutcome.Failed) {
+        if (timetable is FeedOutcome.Failed && exams is FeedOutcome.Failed && academicOutcome !is FeedOutcome.Imported) {
             return@withContext SyncResult.Failure(timetable.error)
         }
         SyncResult.Success(
             lessonCount = (timetable as? FeedOutcome.Imported)?.count ?: 0,
             examCount = (exams as? FeedOutcome.Imported)?.count ?: 0,
+            otherCount = (academicOutcome as? FeedOutcome.Imported)?.count ?: 0,
             timetableError = (timetable as? FeedOutcome.Failed)?.error,
             examsError = (exams as? FeedOutcome.Failed)?.error,
             timetableLabel = (timetable as? FeedOutcome.Imported)?.label,
             examsLabel = (exams as? FeedOutcome.Imported)?.label
         )
+    }
+
+    private suspend fun syncSemesterScheduleOptional(
+        pageCache: MutableMap<String, String>
+    ): Pair<AcademicCalendar.TermWindow?, FeedOutcome?> = try {
+        val document = locator.locate(Schedule.SEMESTER_SCHEDULE, pageCache)
+        val bytes = locator.download(document.url)
+        val parsed = documentParser.parseSemesterSchedule(bytes, document.url)
+        val outcome = if (parsed != null && parsed.events.isNotEmpty()) {
+            store(ScheduleDocumentParser.Result.Parsed(EventFeed.ACADEMIC, parsed.events), semester = null, label = document.label)
+        } else {
+            null
+        }
+        parsed?.termWindow to outcome
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        // Chronodiagramma is optional; never block timetable or exam sync when absent.
+        null to null
+    }
+
+    private suspend fun storeRemote(
+        feed: EventFeed,
+        payload: ScheduleApiClient.FeedPayload,
+        semester: String?
+    ): FeedOutcome = try {
+        store(ScheduleDocumentParser.Result.Parsed(feed, payload.events), semester, payload.label)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        FeedOutcome.Failed(failureOf(e))
     }
 
     /**
@@ -102,11 +164,18 @@ class ScheduleSyncManager(
         }
     }
 
-    private suspend fun syncPublished(schedule: Schedule, feed: EventFeed, semester: String?): FeedOutcome =
+    private suspend fun syncPublished(
+        schedule: Schedule,
+        feed: EventFeed,
+        semester: String?,
+        pageCache: MutableMap<String, String>,
+        termWindow: AcademicCalendar.TermWindow?
+    ): FeedOutcome =
         try {
-            val document = locator.locate(schedule)
+            val document = locator.locate(schedule, pageCache)
             val bytes = locator.download(document.url)
-            store(documentParser.parse(bytes, document.url, expected = feed), semester, document.label)
+            val parsed = documentParser.parseWithTermWindow(bytes, document.url, expected = feed, termWindow = termWindow)
+            store(parsed, semester, document.label)
         } catch (e: SyncException) {
             FeedOutcome.Failed(e.error)
         } catch (e: CancellationException) {
@@ -156,16 +225,27 @@ class ScheduleSyncManager(
 
     companion object {
         private const val MAX_IMPORT_BYTES = 20L * 1024 * 1024
+        private const val HTTP_CACHE_BYTES = 10L * 1024 * 1024
         private val USER_AGENT = "UniCalendar-Android/${BuildConfig.VERSION_NAME}"
 
-        fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
+        fun defaultHttpClient(cacheDir: File? = null): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .callTimeout(90, TimeUnit.SECONDS)
             .followRedirects(true)
+            .apply {
+                if (cacheDir != null) {
+                    cache(Cache(File(cacheDir, "http_cache"), HTTP_CACHE_BYTES))
+                }
+            }
             .addInterceptor { chain ->
                 chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
             }
             .build()
+
+        fun defaultApiClient(client: OkHttpClient): ScheduleApiClient? {
+            val baseUrl = BuildConfig.SCHEDULE_API_BASE_URL.trim()
+            return if (baseUrl.isNotEmpty()) ScheduleApiClient(client, baseUrl) else null
+        }
     }
 }
