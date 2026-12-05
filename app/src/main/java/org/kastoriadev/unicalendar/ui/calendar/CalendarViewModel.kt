@@ -66,9 +66,9 @@ class CalendarViewModel(
         return CalendarUiState(
             viewMode = prefs?.calendarViewModeName
                 ?.let { name -> CalendarViewMode.entries.firstOrNull { it.name == name } }
-                ?: CalendarViewMode.MONTH,
+                ?: CalendarViewMode.WEEK,
             themeMode = prefs?.themeMode ?: ThemeMode.LIGHT,
-            displayLayoutMode = prefs?.displayLayoutMode ?: DisplayLayoutMode.SPLIT,
+            displayLayoutMode = prefs?.displayLayoutMode ?: DisplayLayoutMode.FULLSCREEN,
             appLanguage = prefs?.appLanguage ?: AppLanguage.GREEK,
             selectedSemester = prefs?.selectedSemester,
             includePde = prefs?.includePde ?: false,
@@ -221,7 +221,8 @@ class CalendarViewModel(
         val defaultNotifications = NotificationSettings()
         userPreferences?.let { prefs ->
             prefs.themeMode = ThemeMode.LIGHT
-            prefs.displayLayoutMode = DisplayLayoutMode.SPLIT
+            prefs.displayLayoutMode = DisplayLayoutMode.FULLSCREEN
+            prefs.calendarViewModeName = CalendarViewMode.WEEK.name
             prefs.includePde = false
             prefs.notificationSettings = defaultNotifications
         }
@@ -229,7 +230,8 @@ class CalendarViewModel(
         _uiState.update { current ->
             current.withEvents(pde = false).copy(
                 themeMode = ThemeMode.LIGHT,
-                displayLayoutMode = DisplayLayoutMode.SPLIT,
+                displayLayoutMode = DisplayLayoutMode.FULLSCREEN,
+                viewMode = CalendarViewMode.WEEK,
                 notificationSettings = defaultNotifications,
                 userMessage = UserMessage(UiText.StringResource(R.string.msg_preferences_reset))
             )

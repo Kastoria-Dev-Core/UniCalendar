@@ -45,11 +45,11 @@ class UserPreferences(context: Context) {
 
     var displayLayoutMode: DisplayLayoutMode
         get() {
-            val name = prefs.getString(KEY_DISPLAY_LAYOUT_MODE, DisplayLayoutMode.SPLIT.name) ?: DisplayLayoutMode.SPLIT.name
+            val name = prefs.getString(KEY_DISPLAY_LAYOUT_MODE, DisplayLayoutMode.FULLSCREEN.name) ?: DisplayLayoutMode.FULLSCREEN.name
             return try {
                 DisplayLayoutMode.valueOf(name)
             } catch (e: Exception) {
-                DisplayLayoutMode.SPLIT
+                DisplayLayoutMode.FULLSCREEN
             }
         }
         set(value) {
