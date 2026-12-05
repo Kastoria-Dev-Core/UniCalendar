@@ -20,6 +20,9 @@ data class CalendarUiState(
     val appLanguage: AppLanguage = AppLanguage.GREEK,
     val selectedSemester: String? = null,
     val includePde: Boolean = false,
+    val customProgramEnabled: Boolean = false,
+    val customProgramCourses: Set<String> = emptySet(),
+    val availableCourses: List<CourseOption> = emptyList(),
     val showSemesterPrompt: Boolean = false,
     val canDismissSemesterPrompt: Boolean = true,
     val showSettingsScreen: Boolean = false,
@@ -43,6 +46,16 @@ data class CalendarUiState(
     /** False until a timetable has been synced or an event added; drives the empty state. */
     val hasAnyEvents: Boolean get() = allEvents.isNotEmpty()
 }
+
+/** A distinct synced course selectable in the user's custom multi-semester program. */
+data class CourseOption(
+    val key: String,
+    val title: String,
+    val semester: String,
+    val hasLecture: Boolean = false,
+    val hasLab: Boolean = false,
+    val hasExam: Boolean = false
+)
 
 /** A one-off snackbar message, optionally with an action button. */
 data class UserMessage(

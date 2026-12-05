@@ -89,6 +89,20 @@ class UserPreferences(context: Context) {
             prefs.edit().putString(KEY_LAST_SYNC_LABEL, value).apply()
         }
 
+    /** When true, the calendar filters by [customProgramCourses] across any semesters. */
+    var customProgramEnabled: Boolean
+        get() = prefs.getBoolean(KEY_CUSTOM_PROGRAM_ENABLED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_CUSTOM_PROGRAM_ENABLED, value).apply()
+        }
+
+    /** Canonical [org.kastoriadev.unicalendar.domain.model.CalendarEvent.courseKey] values picked by the user. */
+    var customProgramCourses: Set<String>
+        get() = prefs.getStringSet(KEY_CUSTOM_PROGRAM_COURSES, emptySet())?.toSet().orEmpty()
+        set(value) {
+            prefs.edit().putStringSet(KEY_CUSTOM_PROGRAM_COURSES, value.toSet()).apply()
+        }
+
     companion object {
         private const val PREFS_NAME = "unicalendar_user_prefs"
         private const val KEY_SELECTED_SEMESTER = "key_selected_semester"
@@ -100,5 +114,7 @@ class UserPreferences(context: Context) {
         private const val KEY_CALENDAR_VIEW_MODE = "key_calendar_view_mode"
         private const val KEY_LAST_SYNC_MILLIS = "key_last_sync_millis"
         private const val KEY_LAST_SYNC_LABEL = "key_last_sync_label"
+        private const val KEY_CUSTOM_PROGRAM_ENABLED = "key_custom_program_enabled"
+        private const val KEY_CUSTOM_PROGRAM_COURSES = "key_custom_program_courses"
     }
 }
