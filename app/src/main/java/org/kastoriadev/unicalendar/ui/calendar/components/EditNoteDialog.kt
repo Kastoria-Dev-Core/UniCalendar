@@ -3,6 +3,8 @@ package org.kastoriadev.unicalendar.ui.calendar.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -17,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,10 +36,13 @@ fun EditNoteDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = stringResource(R.string.dialog_note_title, event.title),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -44,7 +50,7 @@ fun EditNoteDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = stringResource(R.string.dialog_note_desc),
@@ -57,6 +63,7 @@ fun EditNoteDialog(
                     onValueChange = { notesText = it },
                     label = { Text(stringResource(R.string.field_lesson_notes)) },
                     placeholder = { Text(stringResource(R.string.hint_lesson_notes)) },
+                    shape = RoundedCornerShape(14.dp),
                     minLines = 4,
                     maxLines = 8,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -65,7 +72,10 @@ fun EditNoteDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSaveNotes(event.id, notesText.trim()) }) {
+            Button(
+                shape = CircleShape,
+                onClick = { onSaveNotes(event.id, notesText.trim()) }
+            ) {
                 Text(stringResource(R.string.btn_save))
             }
         },

@@ -9,9 +9,55 @@ import java.time.temporal.TemporalAdjusters
 /**
  * Greek academic-year rules used when expanding a weekly timetable into dated lessons.
  */
-internal object AcademicCalendar {
+object AcademicCalendar {
 
     enum class Term { WINTER, SPRING }
+
+    /**
+     * Authoritative lecture dates and holiday breaks read from the department's semester schedule
+     * (chronodiagramma). Works identically for both winter and spring semesters.
+     */
+    data class TermWindow(
+        val startDate: LocalDate,
+        val endDate: LocalDate,
+        val breaks: List<Pair<LocalDate, LocalDate>> = emptyList()
+    ) {
+        fun isInBreak(date: LocalDate): Boolean =
+            breaks.any { (from, to) -> !date.isBefore(from) && !date.isAfter(to) }
+
+        /** True when this window belongs to the same term as an inferred [fallbackStart]. */
+        fun matchesTerm(fallbackStart: LocalDate): Boolean =
+            kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(startDate, fallbackStart)) <= 45L
+    }
+
+    /**
+     * Expands a weekly weekday into dated lecture days, preferring the exact [termWindow] when
+     * present and matching the same term, and falling back to [termStart] + [weeksPerTerm].
+     */
+    fun weeklyDates(
+        day: DayOfWeek,
+        termStart: LocalDate,
+        weeksPerTerm: Int,
+        termWindow: TermWindow? = null
+    ): List<LocalDate> {
+        val window = termWindow?.takeIf { !it.endDate.isBefore(it.startDate) && it.matchesTerm(termStart) }
+        if (window != null) {
+            val result = mutableListOf<LocalDate>()
+            var current = window.startDate.with(TemporalAdjusters.nextOrSame(day))
+            while (!current.isAfter(window.endDate)) {
+                if (!isNoLectureDay(current) && !window.isInBreak(current)) {
+                    result += current
+                }
+                current = current.plusWeeks(1)
+            }
+            if (result.isNotEmpty()) return result
+        }
+
+        val first = termStart.with(TemporalAdjusters.nextOrSame(day))
+        return (0 until weeksPerTerm)
+            .map { first.plusWeeks(it.toLong()) }
+            .filterNot(::isNoLectureDay)
+    }
 
     private val YEAR_RANGE = Regex("(20\\d{2})\\s*[-–/]\\s*(20\\d{2})")
     private val SHORT_YEAR_RANGE = Regex("(?<!\\d)(\\d{2})\\s*[-–]\\s*(\\d{2})(?!\\d)")

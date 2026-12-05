@@ -11,12 +11,24 @@ android {
     namespace = "org.kastoriadev.unicalendar"
     compileSdk = 35
 
+    val scheduleApiBaseUrl = (
+        project.findProperty("scheduleApiBaseUrl")?.toString()
+            ?: System.getenv("SCHEDULE_API_BASE_URL")
+            ?: ""
+        ).trim().trimEnd('/')
+
     defaultConfig {
         applicationId = "org.kastoriadev.unicalendar"
         minSdk = 26
         targetSdk = 35
-        versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 11
-        versionName = project.findProperty("versionName")?.toString() ?: "1.1.1"
+        versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 12
+        versionName = project.findProperty("versionName")?.toString() ?: "1.2.0"
+
+        buildConfigField(
+            "String",
+            "SCHEDULE_API_BASE_URL",
+            "\"${scheduleApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -14,6 +14,9 @@ enum class EventFeed(val key: String) {
     /** Exam-period schedule. */
     EXAMS("exams"),
 
+    /** Semester milestones & deadlines from the department chronodiagramma. */
+    ACADEMIC("academic"),
+
     /** Generic calendar imports (.ics / web pages). */
     CALENDAR("calendar");
 

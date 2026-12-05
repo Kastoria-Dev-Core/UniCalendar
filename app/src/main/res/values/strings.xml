@@ -30,8 +30,9 @@
     <string name="tab_about">About &amp; Attributions</string>
 
     <string name="settings_section_theme">App Theme</string>
-    <string name="theme_light">Light Theme</string>
-    <string name="theme_dark">Dark Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
 
     <string name="settings_section_layout">Calendar Display Mode</string>
     <string name="layout_split">Split Screen</string>
@@ -91,7 +92,7 @@
     <string name="target_semester_label">Target Semester</string>
     <string name="sync_all_semesters_label">All Semesters (Import Full Timetable)</string>
     <string name="btn_sync_university">Sync from University</string>
-    <string name="btn_choose_local_file">Import File (.docx / .ics)</string>
+    <string name="btn_choose_local_file">Import File (.pdf / .docx / .ics)</string>
     <string name="sync_last_synced">Last synced: %1$s</string>
     <string name="sync_never">Not synced yet</string>
     <string name="sync_success_one">Imported %1$s</string>
@@ -103,7 +104,7 @@
     <string name="sync_error_network">no internet connection or the server did not respond</string>
     <string name="sync_error_http">the server returned an error (HTTP %1$d)</string>
     <string name="sync_error_no_document">no published schedule was found</string>
-    <string name="sync_error_unsupported">this file type is not supported (use .docx or .ics)</string>
+    <string name="sync_error_unsupported">this file type is not supported (use .pdf, .docx or .ics)</string>
     <string name="sync_error_nothing_recognized">no lessons or exams were recognized in the document</string>
     <string name="sync_error_file_unreadable">the selected file could not be opened</string>
     <string name="sync_error_unexpected">an unexpected error occurred</string>
@@ -142,6 +143,7 @@
 
     <!-- Calendar & Event List UI -->
     <string name="tap_lesson_for_notes">Tap lesson for notes</string>
+    <string name="badge_live_now">NOW</string>
     <string name="no_events">No events scheduled for this day</string>
     <string name="no_lessons">No lessons</string>
     <string name="more_events_format">+%1$d more</string>

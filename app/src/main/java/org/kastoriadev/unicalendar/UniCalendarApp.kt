@@ -27,7 +27,8 @@ class UniCalendarApp : Application() {
         CrashLog.install(this)
         database = AppDatabase.getDatabase(this)
         eventRepository = EventRepositoryImpl(database)
-        syncManager = ScheduleSyncManager(eventRepository)
+        val httpClient = ScheduleSyncManager.defaultHttpClient(cacheDir)
+        syncManager = ScheduleSyncManager(eventRepository, client = httpClient)
         userPreferences = UserPreferences(this)
     }
 }

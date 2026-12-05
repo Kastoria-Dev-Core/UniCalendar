@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,14 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -80,25 +79,29 @@ fun ErrorReportDialog(
     }
     var copied by remember(report) { mutableStateOf(false) }
     var detailsExpanded by rememberSaveable(report) { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = colors.surface,
         icon = {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(50.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)),
+                    .background(colors.errorContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (report.kind == ErrorReport.Kind.SYNC)
-                        Icons.Outlined.CloudOff
-                    else
-                        Icons.Outlined.WarningAmber,
+                    imageVector = if (report.kind == ErrorReport.Kind.SYNC) {
+                        Icons.Rounded.CloudOff
+                    } else {
+                        Icons.Rounded.WarningAmber
+                    },
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(28.dp)
+                    tint = colors.error,
+                    modifier = Modifier.size(26.dp)
                 )
             }
         },
@@ -118,41 +121,37 @@ fun ErrorReportDialog(
                 Text(
                     text = stringResource(description),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.onSurfaceVariant
                 )
 
-                // Reassurance banner: confirms data wasn't deleted
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
+                            imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = colors.primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = stringResource(R.string.error_data_safe_badge),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colors.onSurface
                         )
                     }
                 }
 
-                // Expandable Technical Details accordion
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.surfaceContainerLow,
                     onClick = { detailsExpanded = !detailsExpanded },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -162,10 +161,10 @@ fun ErrorReportDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Code,
+                                imageVector = Icons.Rounded.Code,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(19.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -173,25 +172,25 @@ fun ErrorReportDialog(
                                     text = stringResource(R.string.error_technical_section),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = colors.onSurface
                                 )
                                 Text(
                                     text = stringResource(R.string.error_technical_section_desc),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = colors.onSurfaceVariant
                                 )
                             }
                             Icon(
-                                imageVector = if (detailsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                imageVector = if (detailsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = colors.onSurfaceVariant
                             )
                         }
 
                         AnimatedVisibility(
                             visible = detailsExpanded,
-                            enter = expandVertically(animationSpec = tween(250)) + fadeIn(),
-                            exit = shrinkVertically(animationSpec = tween(200)) + fadeOut()
+                            enter = expandVertically(animationSpec = tween(220)) + fadeIn(),
+                            exit = shrinkVertically(animationSpec = tween(180)) + fadeOut()
                         ) {
                             Column(modifier = Modifier.padding(top = 10.dp)) {
                                 SelectionContainer {
@@ -199,12 +198,12 @@ fun ErrorReportDialog(
                                         text = details,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontFamily = FontFamily.Monospace,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = colors.onSurface,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 180.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(colors.surfaceContainerHighest)
                                             .verticalScroll(rememberScrollState())
                                             .padding(10.dp)
                                     )
@@ -216,10 +215,10 @@ fun ErrorReportDialog(
                                         copied = true
                                     },
                                     modifier = Modifier.align(Alignment.End),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = CircleShape
                                 ) {
                                     Icon(
-                                        imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                                        imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -235,7 +234,7 @@ fun ErrorReportDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
+                shape = CircleShape
             ) {
                 Text(stringResource(R.string.btn_close))
             }
@@ -249,9 +248,9 @@ fun ErrorReportDialog(
                     }
                 ) {
                     Icon(
-                        imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                        imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(if (copied) R.string.btn_copied else R.string.btn_copy_details))

@@ -1,6 +1,7 @@
 package org.kastoriadev.unicalendar.ui
 
 import android.content.ContentResolver
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -56,7 +57,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val startsDark = (application as UniCalendarApp).userPreferences.themeMode == ThemeMode.DARK
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val startsDark = when ((application as UniCalendarApp).userPreferences.themeMode) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> systemDark
+        }
         applyWindowTheme(startsDark)
 
         setContent {
@@ -195,11 +202,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val STARTUP_SPLASH_MILLIS = 850L
+        const val STARTUP_SPLASH_MILLIS = 320L
 
         // Same scrims androidx.activity uses for three-button navigation bars.
-        val LIGHT_NAVIGATION_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-        val DARK_NAVIGATION_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+        val LIGHT_NAVIGATION_SCRIM = Color.argb(0xe6, 0xF5, 0xF4, 0xF0)
+        val DARK_NAVIGATION_SCRIM = Color.argb(0x99, 0x0D, 0x10, 0x16)
 
         fun queryFileName(resolver: ContentResolver, uri: Uri): String? {
             if (uri.scheme == ContentResolver.SCHEME_CONTENT) {

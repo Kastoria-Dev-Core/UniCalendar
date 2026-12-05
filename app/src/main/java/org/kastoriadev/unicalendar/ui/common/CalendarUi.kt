@@ -1,8 +1,8 @@
 package org.kastoriadev.unicalendar.ui.common
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.kastoriadev.unicalendar.R
+import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.EventType
 import org.kastoriadev.unicalendar.ui.theme.LocalEventColors
 import java.text.Normalizer
@@ -46,9 +48,16 @@ import java.util.Locale
 
 private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
+/** "09:00" */
+fun formatTime(time: LocalDateTime): String = time.format(TIME_FORMATTER)
+
 /** "09:00 – 11:00" */
 fun formatTimeRange(start: LocalDateTime, end: LocalDateTime): String =
     "${start.format(TIME_FORMATTER)} – ${end.format(TIME_FORMATTER)}"
+
+/** True while [now] falls within [event]'s scheduled interval. */
+fun isEventHappeningNow(event: CalendarEvent, now: LocalDateTime): Boolean =
+    !now.isBefore(event.startTime) && now.isBefore(event.endTime)
 
 /** Category colour for the current light/dark theme. */
 @Composable
@@ -65,22 +74,20 @@ fun String.uppercaseFor(locale: Locale): String {
     return Normalizer.normalize(withoutTonos, Normalizer.Form.NFC)
 }
 
-/** Small, non-interactive category label ("Lecture", "Exam"...). */
+/** Soft, borderless category pill ("Lecture", "Exam"...). */
 @Composable
 fun EventTypeTag(type: EventType, modifier: Modifier = Modifier) {
     val color = eventTypeColor(type)
-    val shape = RoundedCornerShape(6.dp)
     Text(
         text = stringResource(type.displayNameRes),
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
         fontWeight = FontWeight.SemiBold,
         color = color,
         maxLines = 1,
         modifier = modifier
-            .clip(shape)
+            .clip(CircleShape)
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.28f), shape)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 8.dp, vertical = 2.5.dp)
     )
 }
 
@@ -91,6 +98,26 @@ fun EventTypeTag(type: EventType, modifier: Modifier = Modifier) {
 @Composable
 fun AutoSizeText(
     text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    minFontSize: TextUnit = 13.sp
+) {
+    AutoSizeAnnotatedText(
+        text = AnnotatedString(text),
+        style = style,
+        modifier = modifier,
+        color = color,
+        fontWeight = fontWeight,
+        minFontSize = minFontSize
+    )
+}
+
+/** AnnotatedString variant of [AutoSizeText] for two-tone headers (e.g. bold month + muted year). */
+@Composable
+fun AutoSizeAnnotatedText(
+    text: AnnotatedString,
     style: TextStyle,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
@@ -129,39 +156,51 @@ fun EmptyDayState(
     onSyncClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 24.dp),
+            .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = if (hasAnyEvents) Icons.Outlined.EventAvailable else Icons.Outlined.CloudDownload,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-            modifier = Modifier.size(32.dp)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(if (hasAnyEvents) colors.surfaceContainerHigh else colors.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (hasAnyEvents) Icons.Rounded.EventAvailable else Icons.Rounded.CloudDownload,
+                contentDescription = null,
+                tint = if (hasAnyEvents) colors.onSurfaceVariant else colors.onPrimaryContainer,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = if (hasAnyEvents) emptyDayText else stringResource(R.string.empty_no_timetable_title),
-            style = if (hasAnyEvents) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
-            fontWeight = if (hasAnyEvents) FontWeight.Normal else FontWeight.SemiBold,
-            color = if (hasAnyEvents) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            style = if (hasAnyEvents) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
+            fontWeight = if (hasAnyEvents) FontWeight.Medium else FontWeight.SemiBold,
+            color = if (hasAnyEvents) colors.onSurfaceVariant else colors.onSurface,
             textAlign = TextAlign.Center
         )
         if (!hasAnyEvents) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.empty_no_timetable_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            FilledTonalButton(onClick = onSyncClick) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onSyncClick,
+                shape = CircleShape
+            ) {
                 Icon(
-                    imageVector = Icons.Outlined.CloudDownload,
+                    imageVector = Icons.Rounded.CloudDownload,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )

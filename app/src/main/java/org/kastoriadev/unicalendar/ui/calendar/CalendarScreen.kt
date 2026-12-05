@@ -1,12 +1,19 @@
 package org.kastoriadev.unicalendar.ui.calendar
 
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,41 +21,45 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CalendarViewWeek
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CalendarViewWeek
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +81,7 @@ import org.kastoriadev.unicalendar.ui.calendar.components.SyncScheduleDialog
 import org.kastoriadev.unicalendar.ui.calendar.components.WeekGrid
 import org.kastoriadev.unicalendar.ui.calendar.components.WeekHeader
 import org.kastoriadev.unicalendar.ui.common.RotatingSyncLoading
+import org.kastoriadev.unicalendar.ui.theme.LocalIsDarkTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -113,6 +125,8 @@ fun CalendarScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val openSyncDialog = { onSetSyncDialogVisible(true) }
+    val colors = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
 
     LaunchedEffect(uiState.userMessage) {
         val message = uiState.userMessage ?: return@LaunchedEffect
@@ -129,6 +143,7 @@ fun CalendarScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = { AppBarTitle() },
@@ -142,38 +157,45 @@ fun CalendarScreen(
                     if (uiState.isSyncing) {
                         RotatingSyncLoading(
                             modifier = Modifier
-                                .padding(12.dp)
+                                .padding(horizontal = 12.dp)
                                 .size(24.dp)
                         )
                     } else {
                         IconButton(onClick = openSyncDialog) {
                             Icon(
-                                imageVector = Icons.Default.CloudDownload,
-                                contentDescription = stringResource(R.string.action_sync)
+                                imageVector = Icons.Rounded.Sync,
+                                contentDescription = stringResource(R.string.action_sync),
+                                tint = colors.onSurfaceVariant
                             )
                         }
                     }
 
                     IconButton(onClick = onOpenSettings) {
                         Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.action_settings)
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.action_settings),
+                            tint = colors.onSurfaceVariant
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = colors.background
                 )
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { onSetAddDialogVisible(true) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                shape = RoundedCornerShape(16.dp),
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 3.dp,
+                    pressedElevation = 6.dp
+                )
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.action_add_event)
                 )
             }
@@ -197,11 +219,6 @@ fun CalendarScreen(
                     onSemesterSelected = onSemesterFilterChange
                 )
 
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-
                 val calendarPane: @Composable ColumnScope.(fillHeight: Boolean) -> Unit = { fillHeight ->
                     when (uiState.viewMode) {
                         CalendarViewMode.MONTH -> {
@@ -211,15 +228,60 @@ fun CalendarScreen(
                                 onNextMonth = onNextMonth,
                                 onTodayClick = onTodayClick
                             )
-                            DaysOfWeekHeader()
-                            MonthGrid(
-                                currentMonth = uiState.currentMonth,
-                                selectedDate = uiState.selectedDate,
-                                eventsMap = uiState.monthEvents,
-                                onDateClick = onDateSelected,
-                                isFullScreen = isFullScreen,
-                                modifier = if (fillHeight) Modifier.weight(1f) else Modifier
-                            )
+                            if (isFullScreen) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = colors.surface,
+                                    border = if (isDark) BorderStroke(0.5.dp, colors.outlineVariant) else null,
+                                    shadowElevation = if (isDark) 0.dp else 1.dp
+                                ) {
+                                    Column(modifier = Modifier.fillMaxSize().padding(vertical = 4.dp)) {
+                                        DaysOfWeekHeader()
+                                        MonthGrid(
+                                            currentMonth = uiState.currentMonth,
+                                            selectedDate = uiState.selectedDate,
+                                            eventsMap = uiState.monthEvents,
+                                            onDateClick = onDateSelected,
+                                            isFullScreen = true,
+                                            onPreviousMonth = onPreviousMonth,
+                                            onNextMonth = onNextMonth,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(if (fillHeight) Modifier.weight(1f) else Modifier)
+                                        .padding(horizontal = 12.dp, vertical = 2.dp),
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = colors.surface,
+                                    border = if (isDark) BorderStroke(0.5.dp, colors.outlineVariant) else null,
+                                    shadowElevation = if (isDark) 0.dp else 1.dp
+                                ) {
+                                    Column(
+                                        modifier = (if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                                            .padding(top = 4.dp, bottom = 8.dp)
+                                    ) {
+                                        DaysOfWeekHeader()
+                                        MonthGrid(
+                                            currentMonth = uiState.currentMonth,
+                                            selectedDate = uiState.selectedDate,
+                                            eventsMap = uiState.monthEvents,
+                                            onDateClick = onDateSelected,
+                                            isFullScreen = false,
+                                            onPreviousMonth = onPreviousMonth,
+                                            onNextMonth = onNextMonth,
+                                            modifier = if (fillHeight) Modifier.weight(1f) else Modifier
+                                        )
+                                    }
+                                }
+                            }
                         }
                         CalendarViewMode.WEEK -> {
                             WeekHeader(
@@ -235,6 +297,8 @@ fun CalendarScreen(
                                 onDateClick = onDateSelected,
                                 // In side-by-side mode the day columns stretch to the pane height.
                                 isFullScreen = isFullScreen || fillHeight,
+                                onPreviousWeek = onPreviousWeek,
+                                onNextWeek = onNextWeek,
                                 modifier = if (fillHeight) Modifier.fillMaxWidth().weight(1f) else Modifier
                             )
                         }
@@ -274,7 +338,10 @@ fun CalendarScreen(
                         ) {
                             calendarPane(true)
                         }
-                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        VerticalDivider(
+                            thickness = 0.5.dp,
+                            color = colors.outlineVariant.copy(alpha = 0.7f)
+                        )
                         detailsPane(
                             Modifier
                                 .weight(1f)
@@ -283,13 +350,7 @@ fun CalendarScreen(
                     }
                     else -> {
                         calendarPane(false)
-                        HorizontalDivider(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
+                        Spacer(modifier = Modifier.height(6.dp))
                         detailsPane(Modifier.weight(1f))
                     }
                 }
@@ -305,6 +366,10 @@ fun CalendarScreen(
                 onEditNoteClick = onEditNoteClick,
                 onDeleteEvent = onDeleteEvent,
                 onSyncClick = openSyncDialog,
+                onAddEventClick = {
+                    onDismissDayDetailsSheet()
+                    onSetAddDialogVisible(true)
+                },
                 onDismiss = onDismissDayDetailsSheet
             )
         }
@@ -323,6 +388,7 @@ fun CalendarScreen(
         if (uiState.showAddDialog) {
             AddEventDialog(
                 selectedDate = uiState.selectedDate,
+                initialSemester = uiState.selectedSemester.orEmpty(),
                 onDismiss = { onSetAddDialogVisible(false) },
                 onConfirm = onAddEvent
             )
@@ -348,34 +414,53 @@ fun CalendarScreen(
     }
 }
 
-/** App logo; name is omitted to keep the top bar clean and spacious. */
 @Composable
 private fun AppBarTitle() {
-    Image(
-        painter = painterResource(R.drawable.ic_app_logo),
-        contentDescription = stringResource(R.string.app_name),
-        modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(8.dp))
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_app_logo),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+        )
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
-/** Compact week/month switch. Icon-only so it fits next to the actions in any language. */
+/** Sleek borderless pill switch for week/month modes. */
 @Composable
 private fun ViewModeToggle(
     viewMode: CalendarViewMode,
     onViewModeChange: (CalendarViewMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     val options = listOf(
-        Triple(CalendarViewMode.WEEK, Icons.Default.CalendarViewWeek, stringResource(R.string.view_week)),
-        Triple(CalendarViewMode.MONTH, Icons.Default.CalendarMonth, stringResource(R.string.view_month))
+        Triple(CalendarViewMode.WEEK, Icons.Rounded.CalendarViewWeek, stringResource(R.string.view_week)),
+        Triple(CalendarViewMode.MONTH, Icons.Rounded.CalendarMonth, stringResource(R.string.view_month))
     )
-    SingleChoiceSegmentedButtonRow(modifier = modifier.height(36.dp)) {
-        options.forEachIndexed { index, (mode, icon, label) ->
-            ViewModeSegment(
-                index = index,
-                count = options.size,
+    Row(
+        modifier = modifier
+            .height(34.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        options.forEach { (mode, icon, label) ->
+            ViewModePillItem(
                 selected = viewMode == mode,
                 icon = icon,
                 label = label,
@@ -386,31 +471,37 @@ private fun ViewModeToggle(
 }
 
 @Composable
-private fun androidx.compose.material3.SingleChoiceSegmentedButtonRowScope.ViewModeSegment(
-    index: Int,
-    count: Int,
+private fun ViewModePillItem(
     selected: Boolean,
     icon: ImageVector,
     label: String,
     onClick: () -> Unit
 ) {
-    SegmentedButton(
-        shape = SegmentedButtonDefaults.itemShape(index = index, count = count),
-        onClick = onClick,
-        selected = selected,
-        colors = SegmentedButtonDefaults.colors(
-            activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            inactiveContainerColor = MaterialTheme.colorScheme.surface,
-            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        ),
-        border = SegmentedButtonDefaults.borderStroke(color = MaterialTheme.colorScheme.outlineVariant),
-        icon = {},
-        modifier = Modifier.width(48.dp)
+    val colors = MaterialTheme.colorScheme
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.surface else Color.Transparent,
+        animationSpec = tween(160),
+        label = "ViewToggleBg"
+    )
+    val tint by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.onSurfaceVariant,
+        animationSpec = tween(160),
+        label = "ViewToggleTint"
+    )
+    Box(
+        modifier = Modifier
+            .width(38.dp)
+            .fillMaxHeight()
+            .clip(CircleShape)
+            .background(bg)
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Tab, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
+            tint = tint,
             modifier = Modifier.size(18.dp)
         )
     }
