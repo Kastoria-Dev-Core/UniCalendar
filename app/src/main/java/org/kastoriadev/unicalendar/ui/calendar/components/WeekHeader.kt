@@ -6,7 +6,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import org.kastoriadev.unicalendar.R
+import org.kastoriadev.unicalendar.ui.theme.TABULAR_NUMERALS
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -20,10 +25,47 @@ fun WeekHeader(
     modifier: Modifier = Modifier
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val rangeTitle = remember(weekStart, locale) { weekRangeTitle(weekStart, locale) }
+    val colors = MaterialTheme.colorScheme
+    val styledRange = remember(weekStart, locale, colors.onSurface, colors.onSurfaceVariant) {
+        val full = weekRangeTitle(weekStart, locale)
+        val endYear = weekStart.plusDays(6).year.toString()
+        buildAnnotatedString {
+            if (weekStart.year == weekStart.plusDays(6).year && full.endsWith(" $endYear")) {
+                withStyle(
+                    SpanStyle(
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = TABULAR_NUMERALS
+                    )
+                ) {
+                    append(full.removeSuffix(" $endYear"))
+                }
+                append(" ")
+                withStyle(
+                    SpanStyle(
+                        color = colors.onSurfaceVariant,
+                        fontWeight = FontWeight.Normal,
+                        fontFeatureSettings = TABULAR_NUMERALS
+                    )
+                ) {
+                    append(endYear)
+                }
+            } else {
+                withStyle(
+                    SpanStyle(
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = TABULAR_NUMERALS
+                    )
+                ) {
+                    append(full)
+                }
+            }
+        }
+    }
 
     CalendarNavigationHeader(
-        title = rangeTitle,
+        title = styledRange,
         titleStyle = MaterialTheme.typography.titleLarge,
         previousDescription = stringResource(R.string.action_previous_week),
         nextDescription = stringResource(R.string.action_next_week),

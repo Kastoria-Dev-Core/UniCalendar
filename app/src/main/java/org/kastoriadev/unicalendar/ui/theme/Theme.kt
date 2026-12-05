@@ -15,20 +15,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import org.kastoriadev.unicalendar.domain.model.EventType
 
-// Every surface role is set explicitly: unset roles fall back to Material's lavender baseline,
-// which used to tint dialogs, sheets, menus and snackbars purple.
+// Every surface & error role is set explicitly so Material's default lavender baseline never leaks in.
 private val DarkColorScheme = darkColorScheme(
-    primary = BlueSecondary,
-    onPrimary = SurfaceLight,
+    primary = PrimaryDark,
+    onPrimary = OnPrimaryDark,
     primaryContainer = PrimaryContainerDark,
     onPrimaryContainer = OnPrimaryContainerDark,
     inversePrimary = InversePrimaryDark,
-    secondary = BluePrimary,
-    onSecondary = SurfaceLight,
+    secondary = SecondaryDark,
+    onSecondary = OnSecondaryDark,
     secondaryContainer = SecondaryContainerDark,
     onSecondaryContainer = OnSecondaryContainerDark,
     tertiary = TertiaryDark,
-    onTertiary = Color(0xFF00382F),
+    onTertiary = OnTertiaryDark,
     tertiaryContainer = TertiaryContainerDark,
     onTertiaryContainer = OnTertiaryContainerDark,
     background = BackgroundDark,
@@ -42,6 +41,10 @@ private val DarkColorScheme = darkColorScheme(
     inverseOnSurface = InverseOnSurfaceDark,
     outline = OutlineDark,
     outlineVariant = OutlineVariantDark,
+    error = ErrorDark,
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark,
     surfaceBright = SurfaceBrightDark,
     surfaceDim = BackgroundDark,
     surfaceContainerLowest = SurfaceContainerLowestDark,
@@ -76,9 +79,13 @@ private val LightColorScheme = lightColorScheme(
     inverseOnSurface = InverseOnSurfaceLight,
     outline = OutlineLight,
     outlineVariant = OutlineVariantLight,
+    error = ErrorLight,
+    onError = OnErrorLight,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = OnErrorContainerLight,
     surfaceBright = SurfaceLight,
     surfaceDim = SurfaceDimLight,
-    surfaceContainerLowest = SurfaceLight,
+    surfaceContainerLowest = SurfaceContainerLowestLight,
     surfaceContainerLow = SurfaceContainerLowLight,
     surfaceContainer = SurfaceContainerLight,
     surfaceContainerHigh = SurfaceContainerHighLight,
@@ -107,6 +114,7 @@ private val LightEventColors = EventColors(ColorLecture, ColorLab, ColorExam, Co
 private val DarkEventColors = EventColors(ColorLectureDark, ColorLabDark, ColorExamDark, ColorDeadlineDark, ColorGeneralDark)
 
 val LocalEventColors = staticCompositionLocalOf { LightEventColors }
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun UniCalendarTheme(
@@ -123,7 +131,10 @@ fun UniCalendarTheme(
         else -> LightColorScheme
     }
 
-    CompositionLocalProvider(LocalEventColors provides if (darkTheme) DarkEventColors else LightEventColors) {
+    CompositionLocalProvider(
+        LocalEventColors provides if (darkTheme) DarkEventColors else LightEventColors,
+        LocalIsDarkTheme provides darkTheme
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

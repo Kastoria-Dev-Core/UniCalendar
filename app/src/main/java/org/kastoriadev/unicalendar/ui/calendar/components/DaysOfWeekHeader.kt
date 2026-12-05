@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.kastoriadev.unicalendar.ui.common.uppercaseFor
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -28,7 +29,7 @@ fun DaysOfWeekHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         labels.forEachIndexed { index, label ->
             val isWeekend = index >= 5
@@ -36,10 +37,13 @@ fun DaysOfWeekHeader(
                 text = label,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.5.sp,
+                    letterSpacing = 0.8.sp
+                ),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isWeekend) 0.6f else 1f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isWeekend) 0.55f else 0.9f)
             )
         }
     }

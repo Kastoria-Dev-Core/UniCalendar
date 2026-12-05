@@ -30,8 +30,9 @@
     <string name="tab_about">Σχετικά &amp; Συντελεστές</string>
 
     <string name="settings_section_theme">Θέμα Εφαρμογής</string>
-    <string name="theme_light">Φωτεινό θέμα</string>
-    <string name="theme_dark">Σκοτεινό θέμα</string>
+    <string name="theme_light">Φωτεινό</string>
+    <string name="theme_dark">Σκοτεινό</string>
+    <string name="theme_system">Σύστημα</string>
 
     <string name="settings_section_layout">Προβολή Ημερολογίου</string>
     <string name="layout_split">Διαχωρισμένη οθόνη</string>
@@ -91,7 +92,7 @@
     <string name="target_semester_label">Εξάμηνο-στόχος</string>
     <string name="sync_all_semesters_label">Όλα τα Εξάμηνα (Πλήρες Πρόγραμμα)</string>
     <string name="btn_sync_university">Συγχρονισμός από το Τμήμα</string>
-    <string name="btn_choose_local_file">Εισαγωγή αρχείου (.docx / .ics)</string>
+    <string name="btn_choose_local_file">Εισαγωγή αρχείου (.pdf / .docx / .ics)</string>
     <string name="sync_last_synced">Τελευταίος συγχρονισμός: %1$s</string>
     <string name="sync_never">Δεν έχει γίνει συγχρονισμός ακόμη</string>
     <string name="sync_success_one">Εισαγωγή: %1$s</string>
@@ -103,7 +104,7 @@
     <string name="sync_error_network">δεν υπάρχει σύνδεση στο διαδίκτυο ή ο διακομιστής δεν απάντησε</string>
     <string name="sync_error_http">ο διακομιστής επέστρεψε σφάλμα (HTTP %1$d)</string>
     <string name="sync_error_no_document">δεν βρέθηκε δημοσιευμένο πρόγραμμα</string>
-    <string name="sync_error_unsupported">ο τύπος αρχείου δεν υποστηρίζεται (χρησιμοποιήστε .docx ή .ics)</string>
+    <string name="sync_error_unsupported">ο τύπος αρχείου δεν υποστηρίζεται (χρησιμοποιήστε .pdf, .docx ή .ics)</string>
     <string name="sync_error_nothing_recognized">δεν αναγνωρίστηκαν μαθήματα ή εξετάσεις στο έγγραφο</string>
     <string name="sync_error_file_unreadable">δεν ήταν δυνατό να ανοίξει το επιλεγμένο αρχείο</string>
     <string name="sync_error_unexpected">παρουσιάστηκε απρόσμενο σφάλμα</string>
@@ -142,6 +143,7 @@
 
     <!-- Calendar & Event List UI -->
     <string name="tap_lesson_for_notes">Πατήστε για σημειώσεις</string>
+    <string name="badge_live_now">ΤΩΡΑ</string>
     <string name="no_events">Δεν υπάρχουν μαθήματα ή συμβάντα για αυτή την ημέρα</string>
     <string name="no_lessons">Κανένα μάθημα</string>
     <string name="more_events_format">+%1$d ακόμη</string>

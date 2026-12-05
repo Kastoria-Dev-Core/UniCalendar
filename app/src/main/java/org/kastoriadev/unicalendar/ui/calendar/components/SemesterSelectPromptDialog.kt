@@ -12,10 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -51,23 +52,24 @@ fun SemesterSelectPromptDialog(
     var selectedSemester by rememberSaveable {
         mutableStateOf(currentSemester?.takeIf { it in CourseSemesterKeys } ?: "1")
     }
-    // ΠΔΕ is taken alongside a semester, so it is the checkbox below the list rather than an
-    // entry in it. A ΠΔΕ-only choice from an earlier version carries over as a ticked checkbox.
     var includePde by rememberSaveable {
         mutableStateOf(currentIncludePde || currentSemester.equals(CalendarEvent.SEMESTER_PDE, ignoreCase = true))
     }
     val semesters = CourseSemesterKeys.map { key -> key to semesterLabel(key) }
+    val colors = MaterialTheme.colorScheme
 
     AlertDialog(
         onDismissRequest = {
             if (canDismiss) onDismiss()
         },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = colors.surface,
         icon = {
             Icon(
-                imageVector = Icons.Default.School,
+                imageVector = Icons.Rounded.School,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
+                tint = colors.primary,
+                modifier = Modifier.size(30.dp)
             )
         },
         title = {
@@ -86,11 +88,11 @@ fun SemesterSelectPromptDialog(
                 Text(
                     text = stringResource(R.string.dialog_select_semester_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Column(modifier = Modifier.selectableGroup()) {
@@ -99,7 +101,7 @@ fun SemesterSelectPromptDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .selectable(
                                     selected = isSelected,
                                     role = Role.RadioButton,
@@ -109,25 +111,25 @@ fun SemesterSelectPromptDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = isSelected, onClick = null)
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) colors.primary else colors.onSurface
                             )
                         }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .toggleable(
                             value = includePde,
                             role = Role.Checkbox,
@@ -137,25 +139,28 @@ fun SemesterSelectPromptDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(checked = includePde, onCheckedChange = null)
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
                             text = stringResource(R.string.settings_include_pde),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colors.onSurface
                         )
                         Text(
                             text = stringResource(R.string.dialog_select_semester_pde_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onSemesterConfirmed(selectedSemester, includePde) }) {
+            Button(
+                shape = CircleShape,
+                onClick = { onSemesterConfirmed(selectedSemester, includePde) }
+            ) {
                 Text(text = stringResource(R.string.btn_confirm_calendar))
             }
         },

@@ -1,12 +1,19 @@
 package org.kastoriadev.unicalendar.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,20 +21,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.ViewCompact
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,8 +42,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,7 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,7 +66,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.kastoriadev.unicalendar.BuildConfig
 import org.kastoriadev.unicalendar.R
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
@@ -71,6 +77,16 @@ import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
 import org.kastoriadev.unicalendar.ui.calendar.components.SemesterSelectPromptDialog
 import org.kastoriadev.unicalendar.ui.calendar.components.semesterLabel
+import org.kastoriadev.unicalendar.ui.common.uppercaseFor
+import org.kastoriadev.unicalendar.ui.theme.BackgroundDark
+import org.kastoriadev.unicalendar.ui.theme.BackgroundLight
+import org.kastoriadev.unicalendar.ui.theme.BluePrimary
+import org.kastoriadev.unicalendar.ui.theme.LocalIsDarkTheme
+import org.kastoriadev.unicalendar.ui.theme.PrimaryDark
+import org.kastoriadev.unicalendar.ui.theme.SurfaceDark
+import org.kastoriadev.unicalendar.ui.theme.SurfaceLight
+import org.kastoriadev.unicalendar.ui.theme.TertiaryDark
+import org.kastoriadev.unicalendar.ui.theme.TertiaryLight
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,9 +107,11 @@ fun SettingsScreen(
 ) {
     var showClearConfirmationDialog by rememberSaveable { mutableStateOf(false) }
     var showSemesterDialog by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -106,13 +124,13 @@ fun SettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back)
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = colors.background
                 )
             )
         }
@@ -122,290 +140,325 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            // Section 1: Appearance (theme & calendar layout)
-            SectionTitle(stringResource(R.string.tab_appearance))
+            // Section 1: Appearance
+            SettingsGroup(title = stringResource(R.string.tab_appearance)) {
+                SettingsSurface {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_section_theme),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.onSurface
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ThemePreviewTile(
+                                label = stringResource(R.string.theme_light),
+                                selected = themeMode == ThemeMode.LIGHT,
+                                mode = ThemeMode.LIGHT,
+                                onClick = { onThemeModeChange(ThemeMode.LIGHT) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ThemePreviewTile(
+                                label = stringResource(R.string.theme_dark),
+                                selected = themeMode == ThemeMode.DARK,
+                                mode = ThemeMode.DARK,
+                                onClick = { onThemeModeChange(ThemeMode.DARK) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ThemePreviewTile(
+                                label = stringResource(R.string.theme_system),
+                                selected = themeMode == ThemeMode.SYSTEM,
+                                mode = ThemeMode.SYSTEM,
+                                onClick = { onThemeModeChange(ThemeMode.SYSTEM) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
-            SettingsCard {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    CardTitle(stringResource(R.string.settings_section_theme))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Column(modifier = Modifier.selectableGroup()) {
-                        ChoiceRow(
-                            selected = themeMode == ThemeMode.LIGHT,
-                            label = stringResource(R.string.theme_light),
-                            icon = Icons.Default.LightMode,
-                            onClick = { onThemeModeChange(ThemeMode.LIGHT) }
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
+                        Text(
+                            text = stringResource(R.string.settings_section_layout),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.onSurface
                         )
-                        ChoiceRow(
-                            selected = themeMode == ThemeMode.DARK,
-                            label = stringResource(R.string.theme_dark),
-                            icon = Icons.Default.DarkMode,
-                            onClick = { onThemeModeChange(ThemeMode.DARK) }
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            LayoutPreviewTile(
+                                title = stringResource(R.string.layout_split),
+                                description = stringResource(R.string.layout_split_desc),
+                                selected = displayLayoutMode == DisplayLayoutMode.SPLIT,
+                                isFullScreen = false,
+                                onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.SPLIT) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            LayoutPreviewTile(
+                                title = stringResource(R.string.layout_fullscreen),
+                                description = stringResource(R.string.layout_fullscreen_desc),
+                                selected = displayLayoutMode == DisplayLayoutMode.FULLSCREEN,
+                                isFullScreen = true,
+                                onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.FULLSCREEN) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
 
-            SettingsCard {
-                Column(
-                    modifier = Modifier
-                        .padding(14.dp)
-                        .selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CardTitle(stringResource(R.string.settings_section_layout))
-                    LayoutOption(
-                        selected = displayLayoutMode == DisplayLayoutMode.SPLIT,
-                        icon = Icons.Default.ViewAgenda,
-                        title = stringResource(R.string.layout_split),
-                        description = stringResource(R.string.layout_split_desc),
-                        onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.SPLIT) }
-                    )
-                    LayoutOption(
-                        selected = displayLayoutMode == DisplayLayoutMode.FULLSCREEN,
-                        icon = Icons.Default.ViewCompact,
-                        title = stringResource(R.string.layout_fullscreen),
-                        description = stringResource(R.string.layout_fullscreen_desc),
-                        onClick = { onDisplayLayoutModeChange(DisplayLayoutMode.FULLSCREEN) }
-                    )
+            // Section 2: Semester & ΠΔΕ
+            SettingsGroup(title = stringResource(R.string.settings_section_semester)) {
+                SettingsSurface {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colors.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.School,
+                                    contentDescription = null,
+                                    tint = colors.onPrimaryContainer,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_current_semester),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                                Text(
+                                    text = semesterLabel(selectedSemester),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurface
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = { showSemesterDialog = true },
+                                shape = CircleShape
+                            ) {
+                                Text(text = stringResource(R.string.btn_change))
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val pdeImplied = selectedSemester == CalendarEvent.SEMESTER_PDE
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .toggleable(
+                                    value = includePde || pdeImplied,
+                                    enabled = !pdeImplied,
+                                    role = Role.Switch,
+                                    onValueChange = onIncludePdeChange
+                                )
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_include_pde),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.onSurface.copy(alpha = if (pdeImplied) 0.5f else 1f)
+                                )
+                                Text(
+                                    text = stringResource(R.string.dialog_select_semester_pde_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Switch(
+                                checked = includePde || pdeImplied,
+                                enabled = !pdeImplied,
+                                onCheckedChange = null
+                            )
+                        }
+                    }
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // Section 2: Semester (the onboarding choice, changeable at any time)
-            SectionTitle(stringResource(R.string.settings_section_semester))
-
-            SettingsCard {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.School,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.settings_current_semester),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = semesterLabel(selectedSemester),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        FilledTonalButton(onClick = { showSemesterDialog = true }) {
-                            Text(text = stringResource(R.string.btn_change))
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    val pdeImplied = selectedSemester == CalendarEvent.SEMESTER_PDE
+            // Section 3: Language
+            SettingsGroup(title = stringResource(R.string.settings_section_language)) {
+                SettingsSurface {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .toggleable(
-                                value = includePde || pdeImplied,
-                                enabled = !pdeImplied,
-                                role = Role.Switch,
-                                onValueChange = onIncludePdeChange
-                            )
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(10.dp)
+                            .selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.settings_include_pde),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (pdeImplied) 0.5f else 1f)
-                            )
-                            Text(
-                                text = stringResource(R.string.dialog_select_semester_pde_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Switch(
-                            checked = includePde || pdeImplied,
-                            enabled = !pdeImplied,
-                            onCheckedChange = null
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // Section 3: Language
-            SectionTitle(stringResource(R.string.settings_section_language))
-
-            SettingsCard {
-                Column(
-                    modifier = Modifier
-                        .padding(14.dp)
-                        .selectableGroup()
-                ) {
-                    ChoiceRow(
-                        selected = appLanguage == AppLanguage.ENGLISH,
-                        label = stringResource(R.string.lang_en),
-                        onClick = { onLanguageChange(AppLanguage.ENGLISH) }
-                    )
-                    ChoiceRow(
-                        selected = appLanguage == AppLanguage.GREEK,
-                        label = stringResource(R.string.lang_el),
-                        onClick = { onLanguageChange(AppLanguage.GREEK) }
-                    )
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // Section 4: Schedule data management
-            SectionTitle(stringResource(R.string.settings_section_data))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f)
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.btn_clear_all_schedules),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    Text(
-                        text = stringResource(R.string.desc_clear_all_schedules),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Button(
-                        onClick = { showClearConfirmationDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteForever,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.btn_clear_all_schedules),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // Section 5: About & attributions
-            SectionTitle(stringResource(R.string.tab_about))
-
-            SettingsCard {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_app_logo),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        LanguagePill(
+                            label = stringResource(R.string.lang_el),
+                            selected = appLanguage == AppLanguage.GREEK,
+                            onClick = { onLanguageChange(AppLanguage.GREEK) },
                             modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary
+                        LanguagePill(
+                            label = stringResource(R.string.lang_en),
+                            selected = appLanguage == AppLanguage.ENGLISH,
+                            onClick = { onLanguageChange(AppLanguage.ENGLISH) },
+                            modifier = Modifier.weight(1f)
                         )
                     }
+                }
+            }
 
-                    Text(
-                        text = stringResource(R.string.about_built_by),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            // Section 4: Data Management
+            SettingsGroup(title = stringResource(R.string.settings_section_data)) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.errorContainer.copy(alpha = if (LocalIsDarkTheme.current) 0.3f else 0.45f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = colors.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.btn_clear_all_schedules),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.error
+                            )
+                        }
 
-                    Text(
-                        text = stringResource(R.string.about_org_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        Text(
+                            text = stringResource(R.string.desc_clear_all_schedules),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Button(
+                            onClick = { showClearConfirmationDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.error,
+                                contentColor = colors.onError
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteForever,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.btn_clear_all_schedules),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
 
-                    Text(
-                        text = stringResource(R.string.about_disclaimer_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            // Section 5: About
+            SettingsGroup(title = stringResource(R.string.tab_about)) {
+                SettingsSurface {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_app_logo),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onPrimaryContainer,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(colors.primaryContainer)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text(
+                            text = stringResource(R.string.about_built_by),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface
+                        )
 
-                    Text(
-                        text = stringResource(R.string.about_libraries_title),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.about_libraries_desc),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        Text(
+                            text = stringResource(R.string.about_org_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
+                        Text(
+                            text = stringResource(R.string.about_disclaimer_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.about_libraries_title),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurfaceVariant
+                            )
+                            Text(
+                                text = stringResource(R.string.about_libraries_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
 
@@ -426,15 +479,16 @@ fun SettingsScreen(
         )
     }
 
-    // Confirmation before wiping all schedules
     if (showClearConfirmationDialog) {
         AlertDialog(
             onDismissRequest = { showClearConfirmationDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = colors.surface,
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    imageVector = Icons.Rounded.WarningAmber,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = colors.error,
                     modifier = Modifier.size(28.dp)
                 )
             },
@@ -452,11 +506,12 @@ fun SettingsScreen(
             },
             confirmButton = {
                 Button(
+                    shape = CircleShape,
                     onClick = {
                         showClearConfirmationDialog = false
                         onClearAllSchedules()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.error)
                 ) {
                     Text(text = stringResource(R.string.btn_clear_confirm))
                 }
@@ -471,122 +526,313 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary
-    )
+private fun SettingsGroup(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title.uppercaseFor(locale),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                letterSpacing = 1.sp
+            ),
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp)
+        )
+        content()
+    }
 }
 
 @Composable
-private fun CardTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold
-    )
-}
-
-@Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsSurface(content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = if (isDark) BorderStroke(0.5.dp, colors.outlineVariant) else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 1.dp),
         content = content
     )
 }
 
-/** A radio row; the whole row is the touch target. */
 @Composable
-private fun ChoiceRow(
-    selected: Boolean,
+private fun ThemePreviewTile(
     label: String,
+    selected: Boolean,
+    mode: ThemeMode,
     onClick: () -> Unit,
-    icon: ImageVector? = null
+    modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val colors = MaterialTheme.colorScheme
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.outlineVariant,
+        animationSpec = tween(160),
+        label = "ThemeTileBorder"
+    )
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) colors.primaryContainer.copy(alpha = 0.35f) else colors.surfaceContainerLow)
+            .border(width = if (selected) 1.5.dp else 0.75.dp, color = borderColor, shape = RoundedCornerShape(14.dp))
+            .semantics {
+                this.selected = selected
+                role = Role.RadioButton
+            }
+            .clickable(onClick = onClick)
+            .padding(8.dp)
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(modifier = Modifier.width(12.dp))
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+        // Miniature calendar canvas preview
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .border(0.5.dp, colors.outlineVariant.copy(alpha = 0.7f), RoundedCornerShape(9.dp))
+        ) {
+            when (mode) {
+                ThemeMode.LIGHT -> MiniThemeSwatch(
+                    canvas = BackgroundLight,
+                    card = SurfaceLight,
+                    accent = BluePrimary,
+                    gold = TertiaryLight
+                )
+                ThemeMode.DARK -> MiniThemeSwatch(
+                    canvas = BackgroundDark,
+                    card = SurfaceDark,
+                    accent = PrimaryDark,
+                    gold = TertiaryDark
+                )
+                ThemeMode.SYSTEM -> Row(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        MiniThemeSwatch(
+                            canvas = BackgroundLight,
+                            card = SurfaceLight,
+                            accent = BluePrimary,
+                            gold = TertiaryLight
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        MiniThemeSwatch(
+                            canvas = BackgroundDark,
+                            card = SurfaceDark,
+                            accent = PrimaryDark,
+                            gold = TertiaryDark
+                        )
+                    }
+                }
+            }
         }
+
+        Spacer(modifier = Modifier.height(7.dp))
+
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) colors.primary else colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 @Composable
-private fun LayoutOption(
-    selected: Boolean,
-    icon: ImageVector,
+private fun MiniThemeSwatch(
+    canvas: Color,
+    card: Color,
+    accent: Color,
+    gold: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(canvas)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 16.dp, height = 5.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(gold)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(4.dp))
+                .background(card)
+        )
+    }
+}
+
+@Composable
+private fun LayoutPreviewTile(
     title: String,
     description: String,
-    onClick: () -> Unit
+    selected: Boolean,
+    isFullScreen: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    // Card(onClick) clips the ripple to the rounded shape.
-    Card(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.outlineVariant,
+        animationSpec = tween(160),
+        label = "LayoutTileBorder"
+    )
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) colors.primaryContainer.copy(alpha = 0.35f) else colors.surfaceContainerLow)
+            .border(width = if (selected) 1.5.dp else 0.75.dp, color = borderColor, shape = RoundedCornerShape(14.dp))
             .semantics {
                 this.selected = selected
                 role = Role.RadioButton
-            },
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) colors.primaryContainer.copy(alpha = 0.5f) else colors.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant)
+            }
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
+        // Miniature wireframe diagram of Split vs Fullscreen layout
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .height(60.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(colors.background)
+                .border(0.5.dp, colors.outlineVariant, RoundedCornerShape(9.dp))
+                .padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            RadioButton(selected = selected, onClick = null)
-            Spacer(modifier = Modifier.width(12.dp))
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) colors.primary else colors.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+            if (isFullScreen) {
+                repeat(3) { rowIndex ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        repeat(4) { colIndex ->
+                            val highlighted = rowIndex == 1 && colIndex == 2
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(
+                                        if (highlighted) colors.primary.copy(alpha = 0.35f)
+                                        else colors.surface
+                                    )
+                            )
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1.1f)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(colors.surface)
+                        .padding(4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 16.dp, height = 6.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary.copy(alpha = 0.45f))
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(0.5f)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(colors.surface)
                 )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.75f)
+                        .weight(0.5f)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(colors.surface)
                 )
             }
         }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) colors.primary else colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguagePill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.surfaceContainerLow,
+        animationSpec = tween(160),
+        label = "LanguagePillBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) colors.onPrimary else colors.onSurface,
+        animationSpec = tween(160),
+        label = "LanguagePillFg"
+    )
+    Box(
+        modifier = modifier
+            .height(42.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(bg)
+            .semantics {
+                this.selected = selected
+                role = Role.RadioButton
+            }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = fg
+        )
     }
 }

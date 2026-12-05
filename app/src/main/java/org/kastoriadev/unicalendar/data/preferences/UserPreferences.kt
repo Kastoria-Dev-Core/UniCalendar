@@ -32,8 +32,7 @@ class UserPreferences(context: Context) {
         get() {
             val name = prefs.getString(KEY_THEME_MODE, ThemeMode.LIGHT.name) ?: ThemeMode.LIGHT.name
             return try {
-                val mode = ThemeMode.valueOf(name)
-                if (mode == ThemeMode.SYSTEM) ThemeMode.LIGHT else mode
+                ThemeMode.valueOf(name)
             } catch (e: Exception) {
                 ThemeMode.LIGHT
             }
