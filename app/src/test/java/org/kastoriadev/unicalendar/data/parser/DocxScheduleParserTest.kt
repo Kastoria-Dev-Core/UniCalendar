@@ -208,6 +208,17 @@ class DocxScheduleParserTest {
     }
 
     @Test
+    fun inferLessonType_detectsLabsFromRoomLocationAndTitleMarkers() {
+        assertEquals(EventType.LAB, DocxScheduleParser.inferLessonType("Προγραμματισμός στο Διαδίκτυο", "Εργ. Α3"))
+        assertEquals(EventType.LAB, DocxScheduleParser.inferLessonType("Κατανεμημένα Συστήματα", "Εργ. Α3, Εργ. Ε6"))
+        assertEquals(EventType.LAB, DocxScheduleParser.inferLessonType("Πληροφοριακά Συστήματα", "Β1 / Εργ. Ε6-Ε7"))
+        assertEquals(EventType.LAB, DocxScheduleParser.inferLessonType("Εισαγωγή στον Προγραμματισμό (ΑΠ)", "Αίθουσα 1"))
+        assertEquals(EventType.LAB, DocxScheduleParser.inferLessonType("Αριθμητική Ανάλυση Φροντιστήριο", "Εργ. Ε6"))
+        assertEquals(EventType.LECTURE, DocxScheduleParser.inferLessonType("Προγραμματισμός στο Διαδίκτυο", "Β1"))
+        assertEquals(EventType.LECTURE, DocxScheduleParser.inferLessonType("Φυσική", "Μεγ. Αμφιθέατρο"))
+    }
+
+    @Test
     fun detectSemester_readsHeadingsButIgnoresNotes() {
         assertEquals("2", parser.detectSemester("Β΄εξάμηνο"))
         assertEquals("6", parser.detectSemester("ΣΤ΄εξάμηνο"))

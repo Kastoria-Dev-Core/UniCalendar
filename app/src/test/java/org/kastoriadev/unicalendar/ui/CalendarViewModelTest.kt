@@ -345,4 +345,105 @@ class CalendarViewModelTest {
         assertTrue(viewModel.uiState.value.selectedDateEvents.isEmpty())
         assertEquals(null, viewModel.uiState.value.selectedSemester)
     }
+
+    @Test
+    fun customProgram_combinesSelectedCoursesAcrossMultipleSemestersAndKeepsPersonalEvents() = runTest {
+        val repo = FakeEventRepository()
+        val date = LocalDate.of(2026, 11, 3)
+        repo.eventsFlow.value = listOf(
+            CalendarEvent(
+                id = 1,
+                title = "Ηλεκτρονική",
+                semester = "1",
+                startTime = date.atTime(9, 0),
+                endTime = date.atTime(11, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            ),
+            CalendarEvent(
+                id = 2,
+                title = "Φυσική",
+                semester = "1",
+                startTime = date.atTime(11, 0),
+                endTime = date.atTime(13, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            ),
+            CalendarEvent(
+                id = 3,
+                title = "Μεταγλωττιστές",
+                semester = "3",
+                startTime = date.atTime(13, 0),
+                endTime = date.atTime(15, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            ),
+            CalendarEvent(
+                id = 4,
+                title = "Κατανεμημένα Συστήματα",
+                semester = "5",
+                startTime = date.atTime(15, 0),
+                endTime = date.atTime(17, 0),
+                isSynced = true,
+                feed = EventFeed.TIMETABLE
+            ),
+            CalendarEvent(
+                id = 5,
+                title = "Προσωπική υπενθύμιση",
+                semester = "",
+                startTime = date.atTime(18, 0),
+                endTime = date.atTime(19, 0),
+                isSynced = false,
+                feed = EventFeed.MANUAL
+            ),
+            CalendarEvent(
+                id = 6,
+                title = "Δηλώσεις μαθημάτων",
+                semester = "",
+                startTime = date.atTime(9, 0),
+                endTime = date.atTime(10, 0),
+                isSynced = true,
+                feed = EventFeed.ACADEMIC
+            )
+        )
+
+        val viewModel = CalendarViewModel(repo, ScheduleSyncManager(repo))
+        viewModel.onDateSelected(date)
+        advanceUntilIdle()
+
+        // Catalog should list the 4 synced courses sorted by semester (1, 1, 3, 5)
+        assertEquals(4, viewModel.uiState.value.availableCourses.size)
+
+        // Pick an owed Sem 1 course + a Sem 5 course
+        viewModel.saveCustomProgram(
+            setOf(
+                CalendarEvent.courseKey("Ηλεκτρονική"),
+                CalendarEvent.courseKey("Κατανεμημένα Συστήματα")
+            )
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.customProgramEnabled)
+        val titles = viewModel.uiState.value.selectedDateEvents.map { it.title }
+        assertTrue(titles.contains("Ηλεκτρονική"))
+        assertTrue(titles.contains("Κατανεμημένα Συστήματα"))
+        assertTrue(titles.contains("Προσωπική υπενθύμιση"))
+        assertTrue(titles.contains("Δηλώσεις μαθημάτων"))
+        assertFalse(titles.contains("Φυσική"))
+        assertFalse(titles.contains("Μεταγλωττιστές"))
+
+        // Switching to a standard semester disables custom mode while preserving saved choices
+        viewModel.setSemesterFilter("3")
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.customProgramEnabled)
+        assertEquals(2, viewModel.uiState.value.customProgramCourses.size)
+        assertTrue(viewModel.uiState.value.selectedDateEvents.any { it.title == "Μεταγλωττιστές" })
+
+        // Re-enabling custom mode restores the multi-semester selection
+        viewModel.setCustomProgramEnabled(true)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.customProgramEnabled)
+        assertTrue(viewModel.uiState.value.selectedDateEvents.any { it.title == "Ηλεκτρονική" })
+        assertFalse(viewModel.uiState.value.selectedDateEvents.any { it.title == "Μεταγλωττιστές" })
+    }
 }

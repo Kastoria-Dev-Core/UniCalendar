@@ -177,14 +177,15 @@ class DocxScheduleParser(
             if (day != null && time != null) {
                 val title = extractCourseTitle(texts)
                 if (title.isNotBlank()) {
+                    val location = extractLocation(texts)
                     out += weeklyDates(day, termStart, termWindow).map { date ->
                         CalendarEvent(
                             title = title,
-                            location = extractLocation(texts),
+                            location = location,
                             semester = semester,
                             startTime = date.atTime(time.first),
                             endTime = date.atTime(time.second),
-                            type = inferLessonType(title),
+                            type = inferLessonType(title, location),
                             sourceUrl = sourceUrl,
                             isSynced = true,
                             feed = EventFeed.TIMETABLE
@@ -260,7 +261,7 @@ class DocxScheduleParser(
         val (title, instructor, location) = parseCellContent(lines)
         if (title.isBlank()) return emptyList()
         val description = if (instructor.isNotBlank()) "$INSTRUCTOR_LABEL $instructor" else ""
-        val type = inferLessonType(title)
+        val type = inferLessonType(title, location)
         return weeklyDates(day, termStart, termWindow).map { date ->
             CalendarEvent(
                 title = title,
@@ -381,15 +382,26 @@ class DocxScheduleParser(
             return result.trim()
         }
 
-        internal fun inferLessonType(title: String): EventType {
-            val folded = GreekText.fold(title)
-            val isLab = folded.contains("ΕΡΓΑΣΤΗΡ") ||
-                folded.contains("(ΑΠ)") ||
-                LAB_SUFFIX.containsMatchIn(folded) ||
-                folded.contains("(Ε)") ||
-                folded.contains("(E)") ||
-                folded.contains("LAB")
-            return if (isLab) EventType.LAB else EventType.LECTURE
+        private val LAB_LOCATION_KEYWORDS = listOf(
+            "ΕΡΓΑΣΤΗΡ", "ΕΡΓ.", "ΕΡΓ ", "LAB"
+        )
+        private val LAB_TITLE_TOKENS = Regex("(?<![\\p{L}])(Α\\.?Π\\.?|ΕΡΓ\\.?|LAB)(?![\\p{L}])")
+
+        internal fun inferLessonType(title: String, location: String = ""): EventType {
+            val foldedTitle = GreekText.fold(title)
+            val titleIsLab = foldedTitle.contains("ΕΡΓΑΣΤΗΡ") ||
+                foldedTitle.contains("(ΑΠ)") ||
+                foldedTitle.contains("(Α.Π.)") ||
+                LAB_SUFFIX.containsMatchIn(foldedTitle) ||
+                LAB_TITLE_TOKENS.containsMatchIn(foldedTitle) ||
+                foldedTitle.contains("(Ε)") ||
+                foldedTitle.contains("(E)")
+
+            val foldedLocation = GreekText.fold(location)
+            val locationIsLab = foldedLocation.isNotEmpty() &&
+                LAB_LOCATION_KEYWORDS.any { foldedLocation.contains(it) }
+
+            return if (titleIsLab || locationIsLab) EventType.LAB else EventType.LECTURE
         }
     }
 }

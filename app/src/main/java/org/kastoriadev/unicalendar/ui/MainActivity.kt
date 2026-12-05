@@ -124,12 +124,17 @@ class MainActivity : ComponentActivity() {
                                         appLanguage = uiState.appLanguage,
                                         selectedSemester = uiState.selectedSemester,
                                         includePde = uiState.includePde,
+                                        customProgramEnabled = uiState.customProgramEnabled,
+                                        customProgramCourses = uiState.customProgramCourses,
+                                        availableCourses = uiState.availableCourses,
                                         onBack = viewModel::dismissSettings,
                                         onThemeModeChange = viewModel::setThemeMode,
                                         onDisplayLayoutModeChange = viewModel::setDisplayLayoutMode,
                                         onLanguageChange = viewModel::setAppLanguage,
                                         onSemesterConfirmed = viewModel::onSemesterConfirmed,
                                         onIncludePdeChange = viewModel::setIncludePde,
+                                        onCustomProgramEnabledChange = viewModel::setCustomProgramEnabled,
+                                        onSaveCustomProgram = viewModel::saveCustomProgram,
                                         onClearAllSchedules = viewModel::clearAllSchedules
                                     )
                                 } else {
@@ -137,6 +142,7 @@ class MainActivity : ComponentActivity() {
                                         uiState = uiState,
                                         onViewModeChange = viewModel::setViewMode,
                                         onSemesterFilterChange = viewModel::setSemesterFilter,
+                                        onSelectCustomProgram = { viewModel.setCustomProgramEnabled(true) },
                                         onOpenSettings = viewModel::openSettings,
                                         onDismissSemesterPrompt = viewModel::dismissSemesterPrompt,
                                         onSemesterConfirmed = viewModel::onSemesterConfirmed,

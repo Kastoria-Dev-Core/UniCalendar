@@ -16,6 +16,7 @@ import org.kastoriadev.unicalendar.data.sync.ScheduleSyncManager
 import org.kastoriadev.unicalendar.domain.model.AppLanguage
 import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
+import org.kastoriadev.unicalendar.domain.model.EventFeed
 import org.kastoriadev.unicalendar.domain.model.EventType
 import org.kastoriadev.unicalendar.domain.model.SyncError
 import org.kastoriadev.unicalendar.domain.model.SyncResult
@@ -65,6 +66,8 @@ class CalendarViewModel(
             appLanguage = prefs?.appLanguage ?: AppLanguage.GREEK,
             selectedSemester = prefs?.selectedSemester,
             includePde = prefs?.includePde ?: false,
+            customProgramEnabled = prefs?.let { it.customProgramEnabled && it.customProgramCourses.isNotEmpty() } ?: false,
+            customProgramCourses = prefs?.customProgramCourses.orEmpty(),
             showSemesterPrompt = false,
             canDismissSemesterPrompt = true,
             lastSyncedAt = lastSync,
@@ -83,17 +86,29 @@ class CalendarViewModel(
         }
     }
 
-    /** Recomputes the visible (filtered, grouped by day) events. */
+    /** Recomputes the visible (filtered, grouped by day) events and catalog of selectable courses. */
     private fun CalendarUiState.withEvents(
         events: List<CalendarEvent> = allEvents,
         semester: String? = selectedSemester,
-        pde: Boolean = includePde
+        pde: Boolean = includePde,
+        customEnabled: Boolean = customProgramEnabled,
+        customCourses: Set<String> = customProgramCourses
     ): CalendarUiState {
-        val grouped = filterEvents(events, semester, pde).groupBy { it.startTime.toLocalDate() }
+        val activeCustom = customEnabled && customCourses.isNotEmpty()
+        val grouped = filterEvents(events, semester, pde, activeCustom, customCourses)
+            .groupBy { it.startTime.toLocalDate() }
+        val catalog = if (events === allEvents && availableCourses.isNotEmpty()) {
+            availableCourses
+        } else {
+            buildCourseCatalog(events)
+        }
         return copy(
             allEvents = events,
             selectedSemester = semester,
             includePde = pde,
+            customProgramEnabled = activeCustom,
+            customProgramCourses = customCourses,
+            availableCourses = catalog,
             monthEvents = grouped,
             selectedDateEvents = grouped[selectedDate].orEmpty()
         )
@@ -102,18 +117,61 @@ class CalendarViewModel(
     private fun filterEvents(
         events: List<CalendarEvent>,
         semester: String?,
-        includePde: Boolean
+        includePde: Boolean,
+        customEnabled: Boolean,
+        customCourses: Set<String>
     ): List<CalendarEvent> {
+        if (customEnabled && customCourses.isNotEmpty()) {
+            return events.filter { event ->
+                // Keep personal manual events and department academic milestones always visible.
+                event.feed == EventFeed.ACADEMIC ||
+                    (!event.isSynced && event.semesters.isEmpty()) ||
+                    event.courseKey in customCourses
+            }
+        }
         if (semester.isNullOrBlank() || semester.equals("ALL", ignoreCase = true)) {
             return events
         }
         return events.filter { event ->
             val semesters = event.semesters
-            // Events without a semester (e.g. personal ones) are shown in every calendar.
+            // Events without a semester (e.g. personal ones & academic milestones) are shown in every calendar.
             semesters.isEmpty() ||
                 semesters.any { it.equals(semester, ignoreCase = true) } ||
                 (includePde && CalendarEvent.SEMESTER_PDE in semesters)
         }
+    }
+
+    private fun buildCourseCatalog(events: List<CalendarEvent>): List<CourseOption> {
+        val selectable = events.filter { event ->
+            event.feed == EventFeed.TIMETABLE ||
+                event.feed == EventFeed.EXAMS ||
+                (event.isSynced && event.semesters.isNotEmpty())
+        }
+        return selectable
+            .groupBy { it.courseKey }
+            .map { (key, group) ->
+                val primarySemester = group
+                    .flatMap { it.semesters }
+                    .minByOrNull(::semesterSortOrder)
+                    .orEmpty()
+                val preferredTitle = group
+                    .firstOrNull { it.feed == EventFeed.TIMETABLE }?.title
+                    ?: group.first().title
+                CourseOption(
+                    key = key,
+                    title = preferredTitle,
+                    semester = primarySemester,
+                    hasLecture = group.any { it.type == EventType.LECTURE },
+                    hasLab = group.any { it.type == EventType.LAB },
+                    hasExam = group.any { it.type == EventType.EXAM }
+                )
+            }
+            .sortedWith(compareBy<CourseOption> { semesterSortOrder(it.semester) }.thenBy { it.title.lowercase() })
+    }
+
+    private fun semesterSortOrder(semester: String): Int = when {
+        semester.equals(CalendarEvent.SEMESTER_PDE, ignoreCase = true) -> 99
+        else -> semester.toIntOrNull() ?: 100
     }
 
     // region Startup & settings
@@ -156,12 +214,17 @@ class CalendarViewModel(
             recentlyDeleted = null
             userPreferences?.let { prefs ->
                 prefs.selectedSemester = null
+                prefs.customProgramEnabled = false
+                prefs.customProgramCourses = emptySet()
                 prefs.lastSyncEpochMillis = 0L
                 prefs.lastSyncLabel = null
             }
             _uiState.update { current ->
                 current.copy(
                     selectedSemester = null,
+                    customProgramEnabled = false,
+                    customProgramCourses = emptySet(),
+                    availableCourses = emptyList(),
                     allEvents = emptyList(),
                     monthEvents = emptyMap(),
                     selectedDateEvents = emptyList(),
@@ -179,8 +242,27 @@ class CalendarViewModel(
 
     fun setSemesterFilter(semester: String?) {
         val target = semester?.takeUnless { it.isBlank() || it.equals("ALL", ignoreCase = true) }
-        userPreferences?.selectedSemester = target
-        _uiState.update { it.withEvents(semester = target) }
+        userPreferences?.let { prefs ->
+            prefs.selectedSemester = target
+            prefs.customProgramEnabled = false
+        }
+        _uiState.update { it.withEvents(semester = target, customEnabled = false) }
+    }
+
+    fun setCustomProgramEnabled(enabled: Boolean) {
+        val active = enabled && _uiState.value.customProgramCourses.isNotEmpty()
+        userPreferences?.customProgramEnabled = active
+        _uiState.update { it.withEvents(customEnabled = active) }
+    }
+
+    fun saveCustomProgram(courseKeys: Set<String>) {
+        val cleaned = courseKeys.filter { it.isNotBlank() }.toSet()
+        val active = cleaned.isNotEmpty()
+        userPreferences?.let { prefs ->
+            prefs.customProgramCourses = cleaned
+            prefs.customProgramEnabled = active
+        }
+        _uiState.update { it.withEvents(customEnabled = active, customCourses = cleaned) }
     }
 
     fun setIncludePde(include: Boolean) {
@@ -193,10 +275,11 @@ class CalendarViewModel(
         userPreferences?.let { prefs ->
             prefs.selectedSemester = target
             prefs.includePde = includePde
+            prefs.customProgramEnabled = false
             prefs.hasCompletedOnboarding = true
         }
         _uiState.update { current ->
-            current.withEvents(semester = target, pde = includePde).copy(
+            current.withEvents(semester = target, pde = includePde, customEnabled = false).copy(
                 showSemesterPrompt = false,
                 canDismissSemesterPrompt = true
             )

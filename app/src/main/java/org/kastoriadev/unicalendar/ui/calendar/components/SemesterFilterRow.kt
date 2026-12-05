@@ -38,6 +38,7 @@ internal val CourseSemesterKeys = listOf("1", "2", "3", "4", "5", "6", "7", "8")
 internal val SemesterKeys = CourseSemesterKeys + CalendarEvent.SEMESTER_PDE
 
 internal const val SEMESTER_ALL = "ALL"
+internal const val SEMESTER_CUSTOM = "CUSTOM"
 
 /** (key, label) pairs for semester pickers. "" means "no semester", [SEMESTER_ALL] means all of them. */
 @Composable
@@ -61,9 +62,15 @@ internal fun semesterLabel(key: String?): String = when {
 fun SemesterFilterRow(
     selectedSemester: String?,
     onSemesterSelected: (String?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasCustomProgram: Boolean = false,
+    isCustomProgramActive: Boolean = false,
+    onCustomProgramSelected: () -> Unit = {}
 ) {
     val semesters = buildList {
+        if (hasCustomProgram) {
+            add(SEMESTER_CUSTOM to stringResource(R.string.filter_my_program))
+        }
         add(SEMESTER_ALL to stringResource(R.string.filter_all_courses))
         for (key in SemesterKeys) {
             add(
@@ -76,8 +83,11 @@ fun SemesterFilterRow(
         }
     }
     val selectedIndex = semesters.indexOfFirst { (key, _) ->
-        if (key == SEMESTER_ALL) selectedSemester.isNullOrBlank() || selectedSemester == SEMESTER_ALL
-        else selectedSemester.equals(key, ignoreCase = true)
+        when {
+            isCustomProgramActive -> key == SEMESTER_CUSTOM
+            key == SEMESTER_ALL -> selectedSemester.isNullOrBlank() || selectedSemester == SEMESTER_ALL
+            else -> selectedSemester.equals(key, ignoreCase = true)
+        }
     }.coerceAtLeast(0)
 
     val listState = rememberLazyListState()
@@ -97,20 +107,23 @@ fun SemesterFilterRow(
     ) {
         itemsIndexed(semesters, key = { _, item -> item.first }) { index, (key, label) ->
             val isSelected = index == selectedIndex
+            val isCustomChip = key == SEMESTER_CUSTOM
             val containerColor by animateColorAsState(
-                targetValue = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
+                targetValue = when {
+                    isSelected && isCustomChip -> MaterialTheme.colorScheme.tertiary
+                    isSelected -> MaterialTheme.colorScheme.primary
+                    isCustomChip -> MaterialTheme.colorScheme.tertiaryContainer
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
                 },
                 animationSpec = tween(180),
                 label = "SemesterPillContainer"
             )
             val contentColor by animateColorAsState(
-                targetValue = if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                targetValue = when {
+                    isSelected && isCustomChip -> MaterialTheme.colorScheme.onTertiary
+                    isSelected -> MaterialTheme.colorScheme.onPrimary
+                    isCustomChip -> MaterialTheme.colorScheme.onTertiaryContainer
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 animationSpec = tween(180),
                 label = "SemesterPillContent"
@@ -123,7 +136,11 @@ fun SemesterFilterRow(
                     .background(containerColor)
                     .semantics { selected = isSelected }
                     .clickable(role = Role.Tab) {
-                        onSemesterSelected(if (key == SEMESTER_ALL) null else key)
+                        when (key) {
+                            SEMESTER_CUSTOM -> onCustomProgramSelected()
+                            SEMESTER_ALL -> onSemesterSelected(null)
+                            else -> onSemesterSelected(key)
+                        }
                     }
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center

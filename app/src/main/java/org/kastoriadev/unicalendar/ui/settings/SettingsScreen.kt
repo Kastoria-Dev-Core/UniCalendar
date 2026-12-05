@@ -1,7 +1,14 @@
 package org.kastoriadev.unicalendar.ui.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -60,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -75,6 +84,7 @@ import org.kastoriadev.unicalendar.domain.model.AppLanguage
 import org.kastoriadev.unicalendar.domain.model.CalendarEvent
 import org.kastoriadev.unicalendar.domain.model.DisplayLayoutMode
 import org.kastoriadev.unicalendar.domain.model.ThemeMode
+import org.kastoriadev.unicalendar.ui.calendar.CourseOption
 import org.kastoriadev.unicalendar.ui.calendar.components.SemesterSelectPromptDialog
 import org.kastoriadev.unicalendar.ui.calendar.components.semesterLabel
 import org.kastoriadev.unicalendar.ui.common.uppercaseFor
@@ -96,18 +106,51 @@ fun SettingsScreen(
     appLanguage: AppLanguage,
     selectedSemester: String?,
     includePde: Boolean,
+    customProgramEnabled: Boolean = false,
+    customProgramCourses: Set<String> = emptySet(),
+    availableCourses: List<CourseOption> = emptyList(),
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDisplayLayoutModeChange: (DisplayLayoutMode) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onSemesterConfirmed: (semester: String, includePde: Boolean) -> Unit,
     onIncludePdeChange: (Boolean) -> Unit,
+    onCustomProgramEnabledChange: (Boolean) -> Unit = {},
+    onSaveCustomProgram: (Set<String>) -> Unit = {},
     onClearAllSchedules: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showClearConfirmationDialog by rememberSaveable { mutableStateOf(false) }
     var showSemesterDialog by rememberSaveable { mutableStateOf(false) }
+    var showCustomProgramPicker by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+
+    if (showCustomProgramPicker) {
+        BackHandler { showCustomProgramPicker = false }
+    }
+
+    AnimatedContent(
+        targetState = showCustomProgramPicker,
+        transitionSpec = {
+            val direction = if (targetState) 1 else -1
+            (slideInHorizontally(tween(240)) { width -> direction * width / 6 } + fadeIn(tween(240))) togetherWith
+                (slideOutHorizontally(tween(180)) { width -> -direction * width / 6 } + fadeOut(tween(180)))
+        },
+        label = "CustomProgramTransition"
+    ) { pickingCustomProgram ->
+        if (pickingCustomProgram) {
+            CustomProgramScreen(
+                availableCourses = availableCourses,
+                initialSelectedKeys = customProgramCourses,
+                onBack = { showCustomProgramPicker = false },
+                onSave = { picked ->
+                    onSaveCustomProgram(picked)
+                    showCustomProgramPicker = false
+                },
+                modifier = modifier
+            )
+            return@AnimatedContent
+        }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -245,7 +288,11 @@ fun SettingsScreen(
                                     color = colors.onSurfaceVariant
                                 )
                                 Text(
-                                    text = semesterLabel(selectedSemester),
+                                    text = if (customProgramEnabled && customProgramCourses.isNotEmpty()) {
+                                        stringResource(R.string.settings_custom_program_active)
+                                    } else {
+                                        semesterLabel(selectedSemester)
+                                    },
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.onSurface
@@ -260,6 +307,86 @@ fun SettingsScreen(
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Custom multi-semester program builder
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colors.tertiaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Tune,
+                                    contentDescription = null,
+                                    tint = colors.onTertiaryContainer,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_custom_program_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurface
+                                )
+                                Text(
+                                    text = if (customProgramCourses.isNotEmpty()) {
+                                        pluralStringResource(
+                                            R.plurals.count_selected_courses,
+                                            customProgramCourses.size,
+                                            customProgramCourses.size
+                                        )
+                                    } else {
+                                        stringResource(R.string.settings_custom_program_desc)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            FilledTonalButton(
+                                onClick = { showCustomProgramPicker = true },
+                                shape = CircleShape
+                            ) {
+                                Text(text = stringResource(R.string.btn_choose_courses))
+                            }
+                        }
+
+                        if (customProgramCourses.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .toggleable(
+                                        value = customProgramEnabled,
+                                        role = Role.Switch,
+                                        onValueChange = onCustomProgramEnabledChange
+                                    )
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_custom_program_active),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Switch(
+                                    checked = customProgramEnabled,
+                                    onCheckedChange = null
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
                         HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
                         Spacer(modifier = Modifier.height(6.dp))
 
@@ -522,6 +649,7 @@ fun SettingsScreen(
                 }
             }
         )
+    }
     }
 }
 
