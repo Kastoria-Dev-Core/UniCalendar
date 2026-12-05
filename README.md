@@ -1,70 +1,79 @@
 # UniCalendar
 
-UniCalendar is a lightweight, responsive Android calendar application built in Kotlin. It provides local calendar capabilities and an extensible schedule parsing engine designed to automatically fetch, parse, and synchronize university lecture timetables and exam programs into the user's personal calendar.
+Android timetable and exam calendar for students of the **Department of Informatics, University of Western Macedonia (UOWM)** in Kastoria.
 
-## Architecture & Technology Stack
+UniCalendar pulls the department's published course timetables, exam schedules, and semester chronodiagrammata into an offline Room database, filters everything down to your semester, and keeps your personal notes attached across schedule revisions.
 
-- **UI Framework**: Modern declarative UI with Jetpack Compose and Material 3
-- **Language**: Kotlin 2.0 with Kotlin Coroutines and StateFlow
-- **Persistence**: Room Database (SQLite) for fast, reactive offline caching
-- **Networking & Ingestion**: OkHttp with Jsoup for institutional web scraping and an RFC 5545 compliant parser for iCalendar (`.ics`) feeds
-- **Build System**: Gradle 8.11 with Kotlin DSL and Version Catalogs (`libs.versions.toml`)
-- **Automated CI/CD**: GitHub Actions workflow for building release/debug APKs and automating GitHub Releases
+---
 
-## Project Structure
+## Download
 
-```
-app/src/main/java/org/kastoriadev/unicalendar/
-├── UniCalendarApp.kt                # Application entry point & service locator
-├── data/
-│   ├── local/                       # Room entity, DAO, converters, and database
-│   ├── parser/                      # HTML schedule parser, ICS parser, and factory
-│   ├── repository/                  # Repository implementation
-│   └── sync/                        # Network schedule fetch and synchronization manager
-├── domain/
-│   ├── model/                       # Domain models (CalendarEvent, EventType, SyncResult)
-│   └── repository/                  # Repository contracts
-└── ui/
-    ├── MainActivity.kt              # Main host activity
-    ├── calendar/                    # Screen, ViewModel, and UI state
-    │   └── components/              # Month grid, day cell, headers, dialogs, agenda list
-    └── theme/                       # Color palette, Typography, and Material 3 theme
-```
+Pre-built APKs are published on the [GitHub Releases](https://github.com/Kastoria-Dev-Core/UniCalendar/releases) page.
 
-## Building the Project
+- **Minimum Android version:** Android 8.0 (API 26)
+- **Languages:** Greek (`el`) and English (`en`), switchable in-app
 
-### Prerequisites
-- Android SDK (API 35 installed)
+---
+
+## Features
+
+- **Department schedule sync** — Reads the current semester documents directly from [`cs.uowm.gr/en/studies/`](https://cs.uowm.gr/en/studies/#undergraduate) (with fallback to the Greek page), supporting both `.pdf` and `.docx` files across winter and spring semesters.
+- **Chronodiagramma alignment** — Extracts official lecture start/end dates, holiday breaks, registration windows, and administrative deadlines so recurring classes match the real academic calendar.
+- **Semester & ΠΔΕ filtering** — Isolate semesters 1–8 and optionally include Pedagogical Competence (ΠΔΕ) courses alongside your active semester.
+- **Personal notes that survive re-syncs** — Attach homework, exam topics, or reminders to any class; re-syncing carries notes over to matching occurrences and leaves manual events untouched.
+- **Flexible calendar layouts** — Switch between Month and Week views, Split-screen and Full-screen layouts, horizontal swipe navigation, and Light / Dark / System themes.
+- **Local file import** — Import `.pdf`, `.docx`, `.ics`, or `.html` schedule files directly from device storage.
+
+---
+
+## How Sync Works
+
+1. **Optional JSON API (`SCHEDULE_API_BASE_URL`)** — If configured at build time, the app fetches pre-parsed schedule JSON from `GET /api/schedule` first (supporting `timetable`, `exams`, and `academic` feeds).
+2. **Direct department fallback** — Otherwise, or if the API is unreachable, the app scrapes `cs.uowm.gr` under *The current semester* and parses the published `.pdf` and `.docx` documents on-device using built-in, dependency-free readers.
+3. **Offline caching** — Synced events are stored locally in SQLite (Room) with an OkHttp disk cache for network requests, so the calendar works completely offline once synced.
+
+---
+
+## Building from Source
+
+### Requirements
 - JDK 17 or JDK 21
+- Android SDK with API 35 installed
 
-### Build Debug APK
-```bash
-./gradlew assembleDebug
-```
-The output APK will be generated at:
-`app/build/outputs/apk/debug/app-debug.apk`
+### Commands
 
-### Run Unit Tests
+Run unit tests:
 ```bash
 ./gradlew test
 ```
 
-## University Schedule Ingestion
+Build a debug APK (`app/build/outputs/apk/debug/app-debug.apk`):
+```bash
+./gradlew assembleDebug
+```
 
-The app includes a dedicated timetable synchronization module:
-- **Web scraping**: Parses university HTML schedules (tables, lists) extracting course titles, lecture/lab categorization, time ranges, and classroom locations.
-- **iCalendar feeds**: Ingests standard `.ics` / `.ical` calendar URLs published by academic portals or LMS platforms (Moodle, Open eClass).
-- **Extensible interface**: Additional custom faculty scrapers can implement the `ScheduleParser` interface and register in `ScheduleParserFactory`.
+Point a build at a custom schedule API backend:
+```bash
+./gradlew assembleDebug -PscheduleApiBaseUrl=https://your-api.vercel.app
+```
+(Or set the `SCHEDULE_API_BASE_URL` environment variable / `scheduleApiBaseUrl` in `gradle.properties`.)
 
-## Automated APK Builds & GitHub Releases
+### Release Signing
 
-Continuous integration and automated delivery are configured in `.github/workflows/build-and-release.yml`:
+Copy `keystore.properties.example` to `keystore.properties` and fill in your keystore path and credentials, or provide `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as environment variables.
 
-1. **Pull Requests & Commits to `main`**: Runs tests and generates debug APK artifacts for download in GitHub Actions.
-2. **Releases & Versioning**:
-   - Pushing a version tag triggers automated APK compilation, checksum generation, and publishing a GitHub Release with the APK assets attached:
-     ```bash
-     git tag v1.0.0
-     git push origin v1.0.0
-     ```
-   - Releases can also be triggered manually via GitHub Actions **Run workflow** (`workflow_dispatch`).
+Bumping `versionName` in `app/build.gradle.kts` on `main` (or pushing a `v*` tag) triggers `.github/workflows/release.yml`, which runs tests, builds the signed release APK, and publishes a GitHub Release automatically.
+
+---
+
+## Tech Stack
+
+Kotlin 2.0 · Jetpack Compose (Material 3) · Room · Coroutines & StateFlow · OkHttp · Jsoup
+
+---
+
+## Disclaimer & License
+
+Developed by **Georgios Gasparis** & **KastoriaDevCore**. UniCalendar is an independent open-source student project and is not affiliated with, endorsed by, or officially connected to the University of Western Macedonia (UOWM) or the Department of Informatics.
+
+Licensed under the [GNU General Public License v3.0](LICENSE).
