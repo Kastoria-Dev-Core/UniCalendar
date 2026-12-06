@@ -516,4 +516,14 @@ class CalendarViewModelTest {
         advanceUntilIdle()
         assertEquals(1, cancelCalls)
     }
+
+    @Test
+    fun nextAutoSyncAt_addsIntervalAndReturnsNullWhenNeverSynced() {
+        assertEquals(null, CalendarViewModel.nextAutoSyncAt(null))
+        val synced = LocalDateTime.of(2026, 11, 3, 8, 30)
+        assertEquals(
+            synced.plusHours(CalendarViewModel.AUTO_SYNC_INTERVAL_HOURS),
+            CalendarViewModel.nextAutoSyncAt(synced)
+        )
+    }
 }

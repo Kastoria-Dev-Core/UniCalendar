@@ -126,6 +126,12 @@
     <string name="btn_choose_local_file">Import File (.pdf / .docx / .ics)</string>
     <string name="sync_last_synced">Last synced: %1$s</string>
     <string name="sync_never">Not synced yet</string>
+    <string name="sync_next_auto_syncing">Syncing now…</string>
+    <string name="sync_next_auto_on_launch">Auto-sync runs automatically on launch</string>
+    <string name="sync_next_auto_due_now">Next auto-sync: ready on next check</string>
+    <string name="sync_next_auto_in_hm">Next auto-sync in %1$dh %2$dm</string>
+    <string name="sync_next_auto_in_h">Next auto-sync in %1$dh</string>
+    <string name="sync_next_auto_in_m">Next auto-sync in %1$dm</string>
     <string name="sync_success_one">Imported %1$s</string>
     <string name="sync_success_two">Imported %1$s and %2$s</string>
     <string name="sync_nothing_for_semester">No courses or exams were found for this semester</string>

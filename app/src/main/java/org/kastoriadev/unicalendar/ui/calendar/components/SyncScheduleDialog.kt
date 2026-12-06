@@ -60,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.kastoriadev.unicalendar.R
 import org.kastoriadev.unicalendar.domain.model.CalendarEvent
+import org.kastoriadev.unicalendar.ui.common.rememberNextAutoSyncText
+import org.kastoriadev.unicalendar.ui.theme.TABULAR_NUMERALS
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -72,6 +74,7 @@ import java.time.format.FormatStyle
 fun SyncScheduleDialog(
     lastSyncedAt: LocalDateTime?,
     lastSyncLabel: String?,
+    isSyncing: Boolean = false,
     onDismiss: () -> Unit,
     onSyncFromUniversity: (targetSemester: String?) -> Unit,
     onFileSelected: (uri: Uri, targetSemester: String?) -> Unit
@@ -176,28 +179,54 @@ fun SyncScheduleDialog(
                 color = colors.onSurfaceVariant
             )
 
+            val nextAutoSyncText = rememberNextAutoSyncText(
+                lastSyncedAt = lastSyncedAt,
+                isSyncing = isSyncing
+            )
+
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = colors.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = if (lastSyncText != null) Icons.Rounded.CheckCircle else Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        tint = if (lastSyncText != null) colors.primary else colors.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = lastSyncText?.let { stringResource(R.string.sync_last_synced, it) }
-                            ?: stringResource(R.string.sync_never),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (lastSyncText != null) Icons.Rounded.CheckCircle else Icons.Rounded.Schedule,
+                            contentDescription = null,
+                            tint = if (lastSyncText != null) colors.primary else colors.onSurfaceVariant,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Text(
+                            text = lastSyncText?.let { stringResource(R.string.sync_last_synced, it) }
+                                ?: stringResource(R.string.sync_never),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Schedule,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = nextAutoSyncText,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_NUMERALS),
+                            fontWeight = FontWeight.Medium,
+                            color = colors.primary
+                        )
+                    }
                 }
             }
 
