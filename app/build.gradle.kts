@@ -21,8 +21,8 @@ android {
         applicationId = "org.kastoriadev.unicalendar"
         minSdk = 26
         targetSdk = 35
-        versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 15
-        versionName = project.findProperty("versionName")?.toString() ?: "1.2.3"
+        versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 16
+        versionName = project.findProperty("versionName")?.toString() ?: "1.2.4"
 
         buildConfigField(
             "String",
