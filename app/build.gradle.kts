@@ -14,15 +14,15 @@ android {
     val scheduleApiBaseUrl = (
         project.findProperty("scheduleApiBaseUrl")?.toString()
             ?: System.getenv("SCHEDULE_API_BASE_URL")
-            ?: ""
+            ?: "https://unicalendar-api.vercel.app"
         ).trim().trimEnd('/')
 
     defaultConfig {
         applicationId = "org.kastoriadev.unicalendar"
         minSdk = 26
         targetSdk = 35
-        versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 14
-        versionName = project.findProperty("versionName")?.toString() ?: "1.2.2"
+        versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 15
+        versionName = project.findProperty("versionName")?.toString() ?: "1.2.3"
 
         buildConfigField(
             "String",

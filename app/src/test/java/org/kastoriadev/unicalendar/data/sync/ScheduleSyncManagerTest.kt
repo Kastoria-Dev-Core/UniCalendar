@@ -83,7 +83,7 @@ class ScheduleSyncManagerTest {
 
     private lateinit var server: MockWebServer
     private val repository = InMemoryEventRepository()
-    private val watcherRequests = CopyOnWriteArrayList<RecordedRequest>()
+    private val apiRequests = CopyOnWriteArrayList<RecordedRequest>()
     private val routes = mutableMapOf<String, MockResponse>()
 
     @Before
@@ -92,14 +92,18 @@ class ScheduleSyncManagerTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.requestUrl?.encodedPath.orEmpty()
-                if (path.startsWith("/api/")) watcherRequests += request
+                if (path.startsWith("/api/")) apiRequests += request
                 return routes[path] ?: MockResponse().setResponseCode(404)
             }
         }
         server.start()
 
-        routes["/api/check-timetable"] = watcherAnswer("/files/Timetable_XE_2026-2027.docx", "Timetable_ΧE_2026-2027_V1.2")
-        routes["/api/check-exams"] = watcherAnswer("/files/Exams_CS_Sep_2026.docx", "Πρόγραμμα Επαναληπτικών Εξετάσεων Σεπτεμβρίου")
+        routes["/page/TIMETABLE"] = MockResponse().setBody(
+            """<article><div class="entry-content"><a href="/files/Timetable_XE_2026-2027.docx">Timetable_ΧE_2026-2027_V1.2</a></div></article>"""
+        )
+        routes["/page/EXAMS"] = MockResponse().setBody(
+            """<div class="entry-content"><a href="/files/Exams_CS_Sep_2026.docx">Πρόγραμμα Επαναληπτικών Εξετάσεων Σεπτεμβρίου</a></div>"""
+        )
         routes["/files/Timetable_XE_2026-2027.docx"] = file(TestDocuments.docx(TestDocuments.winterTimetableXml()))
         routes["/files/Exams_CS_Sep_2026.docx"] = file(TestDocuments.docx(TestDocuments.examScheduleXml()))
     }
@@ -109,62 +113,104 @@ class ScheduleSyncManagerTest {
         server.shutdown()
     }
 
-    private fun manager(): ScheduleSyncManager {
+    private fun manager(useApi: Boolean = false): ScheduleSyncManager {
         val client = OkHttpClient()
         val locator = UniversityScheduleLocator(
             client = client,
-            watcherBaseUrl = server.url("/").toString(),
             departmentPageUrl = { server.url("/page/${it.name}").toString() }
         )
         val parser = ScheduleDocumentParser(timetableParser = DocxScheduleParser(today = { LocalDate.of(2026, 11, 6) }))
-        return ScheduleSyncManager(repository, client, locator, parser)
+        val apiClient = if (useApi) ScheduleApiClient(client, server.url("/").toString()) else null
+        return ScheduleSyncManager(repository, client, locator, parser, apiClient = apiClient)
     }
-
-    private fun watcherAnswer(path: String, label: String) = MockResponse()
-        .setHeader("Content-Type", "application/json")
-        .setBody("""{"ok":true,"dryRun":true,"current":{"url":"${server.url(path)}","label":"$label"},"isNew":false,"posted":false}""")
 
     private fun file(bytes: ByteArray) = MockResponse().setBody(Buffer().write(bytes))
 
     @Test
-    fun syncUniversitySchedule_importsTimetableAndExamsThroughWatcherDryRun() = runBlocking {
-        val result = manager().syncUniversitySchedule(targetSemester = null)
+    fun syncUniversitySchedule_prefersScheduleApiWhenAvailable() = runBlocking {
+        routes["/api/schedule"] = MockResponse()
+            .setHeader("Content-Type", "application/json")
+            .setBody(
+                """
+                {
+                  "ok": true,
+                  "updatedAt": "2026-10-01T05:00:00Z",
+                  "timetable": {
+                    "ok": true,
+                    "label": "Course timetables · Winter 2026-2027",
+                    "url": "https://cs.uowm.gr/docs/cs/2026/timetable-che-2026-2027-v2.pdf",
+                    "events": [
+                      {
+                        "title": "Φυσική",
+                        "description": "Διδάσκων: Θ. Παπαβασιλείου",
+                        "location": "Μεγ. Αμφιθέατρο",
+                        "semester": "1",
+                        "startTime": "2026-10-05T11:00:00",
+                        "endTime": "2026-10-05T13:00:00",
+                        "type": "LECTURE"
+                      }
+                    ]
+                  },
+                  "exams": {
+                    "ok": true,
+                    "label": "Exam timetables",
+                    "events": [
+                      {
+                        "title": "Φυσική",
+                        "semester": "1",
+                        "startTime": "2027-01-19T09:00:00",
+                        "endTime": "2027-01-19T11:00:00",
+                        "type": "EXAM"
+                      }
+                    ]
+                  },
+                  "academic": {
+                    "ok": true,
+                    "label": "Winter semester schedule",
+                    "events": [
+                      {
+                        "title": "Εξετάσεις χειμερινού εξαμήνου",
+                        "semester": "",
+                        "startTime": "2027-01-18T09:00:00",
+                        "endTime": "2027-01-18T10:00:00",
+                        "type": "EXAM"
+                      }
+                    ]
+                  }
+                }
+                """.trimIndent()
+            )
+
+        val result = manager(useApi = true).syncUniversitySchedule(targetSemester = null)
+
+        assertTrue(result is SyncResult.Success)
+        result as SyncResult.Success
+        assertEquals(1, result.lessonCount)
+        assertEquals(1, result.examCount)
+        assertEquals(1, result.otherCount)
+        assertEquals("Course timetables · Winter 2026-2027", result.timetableLabel)
+        assertEquals(1, apiRequests.size)
+        assertEquals("/api/schedule", apiRequests.first().requestUrl?.encodedPath)
+    }
+
+    @Test
+    fun syncUniversitySchedule_fallsBackToDepartmentPageWhenApiFails() = runBlocking {
+        routes["/api/schedule"] = MockResponse().setResponseCode(503).setBody("""{"ok":false}""")
+
+        val result = manager(useApi = true).syncUniversitySchedule(targetSemester = null)
 
         assertTrue(result is SyncResult.Success)
         result as SyncResult.Success
         assertEquals(2, result.lessonCount)
         assertEquals(4, result.examCount)
         assertEquals("Timetable_ΧE_2026-2027_V1.2", result.timetableLabel)
-
-        val stored = repository.events.value
-        assertTrue(stored.any { it.feed == EventFeed.TIMETABLE && it.title == "Φυσική" })
-        assertEquals(4, stored.count { it.feed == EventFeed.EXAMS })
-
-        // Without dryRun the watcher would post to Discord; the app must never do that.
-        assertEquals(2, watcherRequests.size)
-        assertTrue(watcherRequests.all { it.requestUrl?.queryParameter("dryRun") == "1" })
     }
 
     @Test
-    fun syncUniversitySchedule_fallsBackToDepartmentPageWhenWatcherRejects() = runBlocking {
-        routes["/api/check-timetable"] = MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized"}""")
-        routes["/api/check-exams"] = MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized"}""")
-        routes["/page/TIMETABLE"] = MockResponse().setBody(
-            """<article><div class="entry-content"><a href="/files/Timetable_XE_2026-2027.docx">Ωρολόγιο</a></div></article>"""
-        )
+    fun syncUniversitySchedule_keepsTimetableWhenExamScheduleIsInvalidPdf() = runBlocking {
         routes["/page/EXAMS"] = MockResponse().setBody(
-            """<div class="entry-content"><a href="/files/Exams_CS_Sep_2026.docx">Εξετάσεις</a></div>"""
+            """<div class="entry-content"><a href="/files/exams.pdf">Εξετάσεις</a></div>"""
         )
-
-        val result = manager().syncUniversitySchedule(targetSemester = null)
-
-        assertTrue(result is SyncResult.Success)
-        assertEquals(4, (result as SyncResult.Success).examCount)
-    }
-
-    @Test
-    fun syncUniversitySchedule_keepsTimetableWhenExamScheduleIsPdf() = runBlocking {
-        routes["/api/check-exams"] = watcherAnswer("/files/exams.pdf", "Εξετάσεις")
         routes["/files/exams.pdf"] = file("%PDF-1.7\n%âã\n1 0 obj".toByteArray(Charsets.ISO_8859_1))
 
         val result = manager().syncUniversitySchedule(targetSemester = null) as SyncResult.Success

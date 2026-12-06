@@ -54,7 +54,7 @@ Build a debug APK (`app/build/outputs/apk/debug/app-debug.apk`):
 
 Point a build at a custom schedule API backend:
 ```bash
-./gradlew assembleDebug -PscheduleApiBaseUrl=https://your-api.vercel.app
+./gradlew assembleDebug -PscheduleApiBaseUrl=https://unicalendar-api.vercel.app
 ```
 (Or set the `SCHEDULE_API_BASE_URL` environment variable / `scheduleApiBaseUrl` in `gradle.properties`.)
 
