@@ -53,6 +53,9 @@ class CalendarViewModel(
     /** Last deleted event, kept so the deletion can be undone from the snackbar. */
     private var recentlyDeleted: CalendarEvent? = null
 
+    /** Prevents duplicate startup auto-syncs across configuration changes. */
+    private var hasAttemptedStartupAutoSync: Boolean = false
+
     init {
         observeEvents()
     }
@@ -526,6 +529,43 @@ class CalendarViewModel(
 
     // region Sync
 
+    /**
+     * Automatically pulls the latest cached schedule from the API on first install (no prior sync)
+     * or whenever the last sync is older than [AUTO_SYNC_INTERVAL_HOURS]. Runs quietly so offline
+     * launches never interrupt the user with an error dialog.
+     */
+    fun syncIfNeededOnStartup(now: LocalDateTime = LocalDateTime.now()) {
+        if (hasAttemptedStartupAutoSync || _uiState.value.isSyncing) return
+        val lastSync = _uiState.value.lastSyncedAt
+        val isFirstSync = lastSync == null
+        val isDue = isFirstSync || !now.isBefore(lastSync.plusHours(AUTO_SYNC_INTERVAL_HOURS))
+        if (!isDue) {
+            hasAttemptedStartupAutoSync = true
+            return
+        }
+        hasAttemptedStartupAutoSync = true
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncing = true) }
+            val result = reportingErrors {
+                syncManager.syncUniversitySchedule(targetSemester = null).also { res ->
+                    if (res is SyncResult.Success) {
+                        recordSuccessfulSync(res.timetableLabel ?: res.examsLabel)
+                    }
+                }
+            }
+            _uiState.update { current ->
+                current.copy(
+                    isSyncing = false,
+                    userMessage = if (isFirstSync && result is SyncResult.Success) {
+                        UserMessage(syncMessage(result))
+                    } else {
+                        current.userMessage
+                    }
+                )
+            }
+        }
+    }
+
     /** Imports the department's current timetable and exam schedule. */
     fun syncFromUniversity(targetSemester: String? = null) {
         if (_uiState.value.isSyncing) return
@@ -621,6 +661,13 @@ class CalendarViewModel(
     }
 
     // endregion
+
+    companion object {
+        const val AUTO_SYNC_INTERVAL_HOURS = 12L
+
+        fun nextAutoSyncAt(lastSyncedAt: LocalDateTime?): LocalDateTime? =
+            lastSyncedAt?.plusHours(AUTO_SYNC_INTERVAL_HOURS)
+    }
 
     class Factory(
         private val repository: EventRepository,

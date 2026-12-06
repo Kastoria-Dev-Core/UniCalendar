@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(Unit) {
+                viewModel.syncIfNeededOnStartup()
                 if (uiState.showStartupSplash) {
                     delay(STARTUP_SPLASH_MILLIS)
                     viewModel.onStartupSplashFinished()

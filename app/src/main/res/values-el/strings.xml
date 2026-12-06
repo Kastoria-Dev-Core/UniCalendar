@@ -126,6 +126,12 @@
     <string name="btn_choose_local_file">Εισαγωγή αρχείου (.pdf / .docx / .ics)</string>
     <string name="sync_last_synced">Τελευταίος συγχρονισμός: %1$s</string>
     <string name="sync_never">Δεν έχει γίνει συγχρονισμός ακόμη</string>
+    <string name="sync_next_auto_syncing">Συγχρονισμός τώρα…</string>
+    <string name="sync_next_auto_on_launch">Αυτόματος συγχρονισμός κατά το άνοιγμα</string>
+    <string name="sync_next_auto_due_now">Επόμενος αυτόματος συγχρονισμός: έτοιμος τώρα</string>
+    <string name="sync_next_auto_in_hm">Επόμενος αυτόματος συγχρονισμός σε %1$dώ %2$dλ</string>
+    <string name="sync_next_auto_in_h">Επόμενος αυτόματος συγχρονισμός σε %1$dώ</string>
+    <string name="sync_next_auto_in_m">Επόμενος αυτόματος συγχρονισμός σε %1$dλ</string>
     <string name="sync_success_one">Εισαγωγή: %1$s</string>
     <string name="sync_success_two">Εισαγωγή: %1$s και %2$s</string>
     <string name="sync_nothing_for_semester">Δεν βρέθηκαν μαθήματα ή εξετάσεις για αυτό το εξάμηνο</string>

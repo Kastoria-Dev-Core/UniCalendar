@@ -93,6 +93,7 @@ import org.kastoriadev.unicalendar.domain.model.ThemeMode
 import org.kastoriadev.unicalendar.ui.calendar.CourseOption
 import org.kastoriadev.unicalendar.ui.calendar.components.SemesterSelectPromptDialog
 import org.kastoriadev.unicalendar.ui.calendar.components.semesterLabel
+import org.kastoriadev.unicalendar.ui.common.rememberNextAutoSyncText
 import org.kastoriadev.unicalendar.ui.common.uppercaseFor
 import org.kastoriadev.unicalendar.ui.theme.BackgroundDark
 import org.kastoriadev.unicalendar.ui.theme.BackgroundLight
@@ -101,6 +102,7 @@ import org.kastoriadev.unicalendar.ui.theme.LocalIsDarkTheme
 import org.kastoriadev.unicalendar.ui.theme.PrimaryDark
 import org.kastoriadev.unicalendar.ui.theme.SurfaceDark
 import org.kastoriadev.unicalendar.ui.theme.SurfaceLight
+import org.kastoriadev.unicalendar.ui.theme.TABULAR_NUMERALS
 import org.kastoriadev.unicalendar.ui.theme.TertiaryDark
 import org.kastoriadev.unicalendar.ui.theme.TertiaryLight
 import java.time.LocalDateTime
@@ -660,8 +662,13 @@ fun SettingsScreen(
                         }
 
                         SettingsCategory.DATA -> {
+                            val nextAutoSyncText = rememberNextAutoSyncText(
+                                lastSyncedAt = lastSyncedAt,
+                                isSyncing = isSyncing
+                            )
+
                             SettingsGroup(title = stringResource(R.string.settings_section_data)) {
-                                // 1. Sync schedule status & quick refresh
+                                // 1. Sync schedule status, auto-sync countdown & quick refresh
                                 SettingsBubble {
                                     Row(
                                         modifier = Modifier
@@ -694,6 +701,15 @@ fun SettingsScreen(
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = nextAutoSyncText,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontFeatureSettings = TABULAR_NUMERALS
+                                                ),
+                                                fontWeight = FontWeight.Medium,
+                                                color = colors.primary
+                                            )
                                         }
                                         Spacer(modifier = Modifier.width(12.dp))
                                         FilledTonalButton(

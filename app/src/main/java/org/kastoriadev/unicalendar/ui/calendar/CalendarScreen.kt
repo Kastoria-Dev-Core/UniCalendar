@@ -402,6 +402,7 @@ fun CalendarScreen(
             SyncScheduleDialog(
                 lastSyncedAt = uiState.lastSyncedAt,
                 lastSyncLabel = uiState.lastSyncLabel,
+                isSyncing = uiState.isSyncing,
                 onDismiss = { onSetSyncDialogVisible(false) },
                 onSyncFromUniversity = onSyncFromUniversity,
                 onFileSelected = onFileSelected
