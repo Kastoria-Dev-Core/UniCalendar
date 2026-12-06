@@ -1,42 +1,11 @@
 package org.kastoriadev.unicalendar.data.sync
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.kastoriadev.unicalendar.data.sync.UniversityScheduleLocator.Schedule
 
 class UniversityScheduleLocatorTest {
-
-    @Test
-    fun parseWatcherResponse_readsCurrentDocument() {
-        // Shape of https://uowm-exam-watcher.vercel.app/api/check-timetable?dryRun=1
-        val json = """
-            {"ok":true,"dryRun":true,"redisConnected":true,
-             "current":{"url":"https://cs.uowm.gr/wp-content/uploads/2026/10/Timetable_%CE%A7E_2026-2027_V1.2-1.docx","label":"Timetable_ΧE_2026-2027_V1.2"},
-             "lastSeen":"https://cs.uowm.gr/wp-content/uploads/2026/10/Timetable_%CE%A7E_2026-2027_V1.2-1.docx",
-             "isNew":false,"posted":false}
-        """.trimIndent()
-
-        val document = UniversityScheduleLocator.parseWatcherResponse(json)
-
-        assertEquals("https://cs.uowm.gr/wp-content/uploads/2026/10/Timetable_%CE%A7E_2026-2027_V1.2-1.docx", document?.url)
-        assertEquals("Timetable_ΧE_2026-2027_V1.2", document?.label)
-    }
-
-    @Test
-    fun parseWatcherResponse_fallsBackToLastSeenAndRejectsErrors() {
-        val lastSeenOnly = UniversityScheduleLocator.parseWatcherResponse(
-            """{"ok":true,"current":null,"lastSeen":"https://cs.uowm.gr/wp-content/uploads/2026/08/Exams_CS_Sep_2026_updated.docx"}"""
-        )
-        assertEquals("https://cs.uowm.gr/wp-content/uploads/2026/08/Exams_CS_Sep_2026_updated.docx", lastSeenOnly?.url)
-        assertEquals("Exams_CS_Sep_2026_updated.docx", lastSeenOnly?.label)
-
-        assertNull(UniversityScheduleLocator.parseWatcherResponse("""{"ok":false,"error":"Exams page fetch failed: 503"}"""))
-        assertNull(UniversityScheduleLocator.parseWatcherResponse("""{"error":"unauthorized"}"""))
-        assertNull(UniversityScheduleLocator.parseWatcherResponse("""{"ok":true,"current":{"url":"javascript:alert(1)"}}"""))
-        assertNull(UniversityScheduleLocator.parseWatcherResponse("""{"ok":true,"current":null,"lastSeen":null}"""))
-    }
 
     @Test
     fun selectDocument_timetable_picksNewestUploadInsidePageContent() {

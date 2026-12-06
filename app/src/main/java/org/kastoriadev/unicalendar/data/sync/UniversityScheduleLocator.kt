@@ -2,8 +2,6 @@ package org.kastoriadev.unicalendar.data.sync
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONException
-import org.json.JSONObject
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.kastoriadev.unicalendar.data.parser.GreekText
@@ -19,23 +17,22 @@ class SyncException(val error: SyncError, cause: Throwable? = null) : Exception(
 
 /**
  * Finds and downloads the current course timetable, exam timetable, and semester schedule
- * (chronodiagramma) published by the UOWM Department of Informatics.
+ * (chronodiagramma) directly from the UOWM Department of Informatics website as a fallback
+ * whenever the UniCalendar Vercel API is unavailable.
  *
  * Reads the department's current studies page (`https://cs.uowm.gr/en/studies/`, with Greek
  * fallback `https://cs.uowm.gr/el/studies/`) under the "The current semester" section, supporting
- * both PDF and DOCX documents for winter and spring semesters alike. If a legacy [watcherBaseUrl]
- * is configured, it is queried first with `dryRun=1`.
+ * both PDF and DOCX documents for winter and spring semesters alike.
  */
 class UniversityScheduleLocator(
     private val client: OkHttpClient,
-    private val watcherBaseUrl: String? = null,
     private val departmentPageUrl: (Schedule) -> String = { it.pageUrl }
 ) {
 
-    enum class Schedule(internal val watcherEndpoint: String?, internal val pageUrl: String) {
-        TIMETABLE("api/check-timetable", STUDIES_EN_URL),
-        EXAMS("api/check-exams", STUDIES_EN_URL),
-        SEMESTER_SCHEDULE(null, STUDIES_EN_URL)
+    enum class Schedule(internal val pageUrl: String) {
+        TIMETABLE(STUDIES_EN_URL),
+        EXAMS(STUDIES_EN_URL),
+        SEMESTER_SCHEDULE(STUDIES_EN_URL)
     }
 
     data class RemoteDocument(val url: String, val label: String)
@@ -48,18 +45,6 @@ class UniversityScheduleLocator(
         schedule: Schedule,
         pageCache: MutableMap<String, String>?
     ): RemoteDocument {
-        val watcher = watcherBaseUrl?.trim()?.takeIf { it.isNotEmpty() }
-        if (watcher != null && schedule.watcherEndpoint != null) {
-            val fromWatcher = try {
-                queryWatcher(watcher, schedule.watcherEndpoint)
-            } catch (_: IOException) {
-                null
-            } catch (_: JSONException) {
-                null
-            }
-            if (fromWatcher != null) return fromWatcher
-        }
-
         val primaryUrl = departmentPageUrl(schedule)
         val html = fetchPageCached(primaryUrl, pageCache)
         selectDocument(schedule, html, primaryUrl)?.let { return it }
@@ -93,18 +78,6 @@ class UniversityScheduleLocator(
         return html
     }
 
-    private fun queryWatcher(baseUrl: String, endpoint: String): RemoteDocument? {
-        // dryRun=1 is essential: without it the watcher would post to Discord and mark the
-        // document as seen. It only reports which document is current.
-        val url = "${baseUrl.trimEnd('/')}/$endpoint?dryRun=1"
-        val request = Request.Builder().url(url).header("Accept", "application/json").build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            val body = response.body?.string() ?: return null
-            return parseWatcherResponse(body)
-        }
-    }
-
     private fun fetch(url: String, maxBytes: Long): ByteArray {
         val request = try {
             Request.Builder().url(url).build()
@@ -127,7 +100,6 @@ class UniversityScheduleLocator(
     internal companion object {
         const val STUDIES_EN_URL = "https://cs.uowm.gr/en/studies/"
         const val STUDIES_EL_URL = "https://cs.uowm.gr/el/studies/"
-        const val WATCHER_BASE_URL = "https://uowm-exam-watcher.vercel.app"
 
         private const val MAX_PAGE_BYTES = 4L * 1024 * 1024
         private const val MAX_DOCUMENT_BYTES = 20L * 1024 * 1024
@@ -135,16 +107,6 @@ class UniversityScheduleLocator(
         private val TIMETABLE_DOCUMENT = Regex("\\.(pdf|docx?|xlsx?|odt|ods)(\\?|#|$)", RegexOption.IGNORE_CASE)
         private val EXAM_DOCUMENT = Regex("\\.(docx|doc|pdf)(\\?|#|$)", RegexOption.IGNORE_CASE)
         private val UPLOAD_STAMP = Regex("/(?:uploads|docs/cs)/(\\d{4})(?:/(\\d{2}))?/")
-
-        /** Reads `current` (or `lastSeen`) from a watcher's JSON answer. */
-        fun parseWatcherResponse(json: String): RemoteDocument? {
-            val root = JSONObject(json)
-            if (!root.optBoolean("ok", false)) return null
-            val current = root.optJSONObject("current")
-            val url = current?.stringOrNull("url") ?: root.stringOrNull("lastSeen") ?: return null
-            if (!url.startsWith("https://") && !url.startsWith("http://")) return null
-            return RemoteDocument(url, current?.stringOrNull("label") ?: fileNameOf(url))
-        }
 
         /**
          * Picks the current document from the department's studies page (new cs.uowm.gr layout)
@@ -268,9 +230,6 @@ class UniversityScheduleLocator(
                 last
             }
         }
-
-        private fun JSONObject.stringOrNull(key: String): String? =
-            if (has(key) && !isNull(key)) optString(key).trim().takeIf { it.isNotEmpty() } else null
 
         fun readBounded(stream: InputStream, maxBytes: Long): ByteArray {
             val output = ByteArrayOutputStream()
